@@ -401,7 +401,7 @@ export const Auction = () => {
 
           {/* Projector Window */}
           <button
-            onClick={() => window.open('/projector', '_blank', 'width=1280,height=720,toolbar=no')}
+            onClick={() => window.open(`${window.location.origin}/projector`, '_blank', 'width=1280,height=720,toolbar=no')}
             className="hidden sm:inline-flex items-center gap-1.5"
             style={{
               padding: '7px 15px', borderRadius: 6,

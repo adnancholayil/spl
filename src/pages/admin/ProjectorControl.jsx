@@ -280,7 +280,7 @@ export const ProjectorControl = () => {
   };
 
   const openProjectorWindow = () => {
-    window.open('/projector', '_blank', 'width=1280,height=720,toolbar=no,menubar=no');
+    window.open(`${window.location.origin}/projector`, '_blank', 'width=1280,height=720,toolbar=no,menubar=no');
   };
 
   const sponsorsList = Array.isArray(settings.sponsors) ? settings.sponsors : [];

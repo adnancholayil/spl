@@ -17,7 +17,7 @@ export const AdminLayout = () => {
 
   const handleLogout = () => { logout(); navigate('/login'); };
   const openProjectorWindow = () => {
-    window.open('/projector', '_blank', 'width=1280,height=720,toolbar=no,menubar=no');
+    window.open(`${window.location.origin}/projector`, '_blank', 'width=1280,height=720,toolbar=no,menubar=no');
   };
 
   const navItems = [
