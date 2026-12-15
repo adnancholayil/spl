@@ -374,7 +374,10 @@ export const AuctionHistory = () => {
                 key={record.id || idx}
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-3.5 sm:p-5 rounded-r-lg"
                 style={{
-                  background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)',
+                  background: 'var(--spl-panel)',
+                  borderTop: '1px solid var(--border-subtle)',
+                  borderRight: '1px solid var(--border-subtle)',
+                  borderBottom: '1px solid var(--border-subtle)',
                   borderLeft: `5px solid ${isSold ? '#22C55E' : '#EF4444'}`,
                   transition: 'background 0.12s, border-color 0.12s',
                 }}

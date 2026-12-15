@@ -68,14 +68,14 @@ export const PlayerImageUploader = ({
     if (!file.type.startsWith('image/')) {
       setAlertConfig({
         title: 'Invalid File Format',
-        message: 'Please upload a valid image file (PNG, JPG, WEBP).',
+        message: 'Please upload a valid image file (WEBP, PNG, JPG, AVIF, SVG).',
         type: 'danger'
       });
       return;
     }
 
-    // Automatically downscale and compress to lightweight WebP (~30KB) to prevent QuotaExceededError
-    compressImageFile(file, 500, 0.82)
+    // Optimize to high-DPI WebP (max 1600px, quality 0.94) & upscale low-res cutouts cleanly
+    compressImageFile(file, 1600, 0.94)
       .then((compressedDataUrl) => {
         notifyPhotoChange(compressedDataUrl);
       })
@@ -101,7 +101,7 @@ export const PlayerImageUploader = ({
       <input
         ref={photoInputRef}
         type="file"
-        accept="image/*"
+        accept="image/webp,image/png,image/jpeg,image/avif,image/svg+xml,image/*"
         onChange={(e) => {
           if (e.target.files && e.target.files[0]) {
             handleFile(e.target.files[0]);
@@ -317,7 +317,7 @@ export const PlayerImageUploader = ({
               Click or drag & drop image
             </span>
             <span style={{ fontSize: 8, color: '#64748b', display: 'block', marginTop: 2 }}>
-              PNG, JPG, WEBP
+              WEBP, PNG, JPG, AVIF, SVG (Auto-optimized HD)
             </span>
           </div>
         </div>

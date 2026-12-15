@@ -428,7 +428,7 @@ export const CardCustomization = () => {
     overallRating: 94,
     stats: { pac: 89, sho: 95, pas: 86, dri: 88, def: 52, phy: 92 },
     countryFlag: '/assets/flag.png',
-    clubLogo: '/assets/logo.png',
+    clubLogo: '',
     photoUrl: '/assets/players/roony.png',
   };
 
@@ -438,7 +438,7 @@ export const CardCustomization = () => {
     overallRating: 90,
     stats: { pac: 85, sho: 89, pas: 76, dri: 93, def: 46, phy: 90, div: 85, han: 89, kic: 76, ref: 93, spd: 46, pos: 90 },
     countryFlag: '/assets/flag.png',
-    clubLogo: '/assets/logo.png',
+    clubLogo: '',
     photoUrl: '/assets/players/Thibaut-Courtois-Real-Madrid-Goalkeeper-8226.png',
   };
 

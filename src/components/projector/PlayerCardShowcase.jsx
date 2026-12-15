@@ -26,13 +26,12 @@ const formatTime = (isoString) => {
   }
 };
 
-// ── 1. IDLE STAGE (CLEAN, MINIMAL & FLAT DESIGN) ─────────────────────────
+// ── 1. IDLE STAGE (MODERN FLOATING BROADCAST DESIGN) ─────────────────────────
 const IdleStage = ({ tournament, settings = {} }) => {
   const showLogo = settings?.showLogoOnHomeMedia !== false;
-  const showBadge = settings?.logoBackgroundBadge !== false;
   const sponsors = Array.isArray(settings?.sponsors) ? settings.sponsors : [];
   const showSponsors = settings?.showSponsors && sponsors.length > 0;
-  const tournamentName = tournament?.name || 'SUPER PREMIER LEAGUE 2026';
+  const tournamentName = tournament?.name || 'TOTAL SPORTS 2026';
 
   // 3-second auto-cycle state for sponsor cards (shows 3 cards at a time)
   const [cycleIndex, setCycleIndex] = useState(0);
@@ -61,72 +60,92 @@ const IdleStage = ({ tournament, settings = {} }) => {
 
   return (
     <div className="relative z-10 w-full h-full flex flex-col items-center justify-center p-8 select-none">
+      {/* Subtle full-frame edge-less contrast scrim so floating logo and white title read cleanly */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(ellipse 68% 54% at 50% 48%, rgba(4, 7, 15, 0.50) 0%, rgba(4, 7, 15, 0.16) 58%, rgba(4, 7, 15, 0) 100%)'
+        }}
+      />
+
       <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
-        className="flex flex-col items-center text-center max-w-5xl px-4"
+        initial={{ opacity: 0, y: 12, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 flex flex-col items-center text-center max-w-5xl px-4"
       >
-        {/* League Logo with High-Contrast Broadcast Background Badge */}
+        {/* Bare Floating Logo (No Background Circle or Box) */}
         {showLogo && (
           <div className="mb-6 md:mb-8 flex items-center justify-center">
-            {showBadge ? (
-              <div
-                className="flex items-center justify-center rounded-full p-5 sm:p-6 md:p-7 relative transition-all duration-300"
-                style={{
-                  background: 'radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.92) 0%, rgba(8, 12, 22, 0.97) 100%)',
-                  backdropFilter: 'blur(20px)',
-                  WebkitBackdropFilter: 'blur(20px)',
-                  border: '2px solid rgba(255, 255, 255, 0.22)',
-                  boxShadow: '0 24px 60px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 0 40px rgba(0, 0, 0, 0.5)',
-                  width: 'clamp(180px, 16vw, 220px)',
-                  height: 'clamp(180px, 16vw, 220px)',
-                }}
-              >
-                <SPLLogo size={160} showGlow={false} customLogo={tournament?.logoUrl} />
-              </div>
-            ) : (
-              <SPLLogo size={170} showGlow={false} customLogo={tournament?.logoUrl} />
-            )}
+            <SPLLogo
+              size={180}
+              showGlow={false}
+              customLogo={tournament?.logoUrl}
+              style={{
+                filter: 'drop-shadow(0 14px 28px rgba(0, 0, 0, 0.72)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45))'
+              }}
+            />
           </div>
         )}
 
-        {/* Clean, Flat Tournament Title */}
+        {/* Modern Geometric Broadcast Title */}
         <h1
-          className="text-white text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black uppercase tracking-wider"
+          className="text-white font-extrabold uppercase tracking-tight"
           style={{
-            fontFamily: 'var(--font-broadcast)',
-            letterSpacing: '0.06em',
-            lineHeight: 1,
-            textShadow: '0 4px 24px rgba(0, 0, 0, 0.9), 0 2px 8px rgba(0, 0, 0, 0.8)'
+            fontFamily: "var(--font-poppins), 'Poppins', var(--font-display), system-ui, sans-serif",
+            fontSize: 'clamp(36px, 5vw, 72px)',
+            letterSpacing: '0.03em',
+            lineHeight: 1.06,
+            textShadow: '0 4px 14px rgba(0, 0, 0, 0.55), 0 12px 36px rgba(0, 0, 0, 0.78)'
           }}
         >
           {tournamentName}
         </h1>
 
-        {/* Sharp ATM-Style Sponsor Cards (Max 3, 3s Cycle, Zero Text, No Shadows, No Hover) */}
+        {/* Sleek Modern Accent Divider + Season Sub-label */}
+        <div
+          className="mt-4 mb-2 w-24 h-[3px] rounded-full"
+          style={{
+            background: 'linear-gradient(90deg, transparent 0%, #D9F94D 50%, transparent 100%)',
+            boxShadow: '0 0 14px rgba(217, 249, 77, 0.45)'
+          }}
+        />
+        <div
+          className="text-[11px] sm:text-xs font-semibold uppercase text-slate-200/90"
+          style={{
+            fontFamily: "var(--font-poppins), 'Poppins', system-ui, sans-serif",
+            letterSpacing: '0.28em',
+            textShadow: '0 2px 10px rgba(0, 0, 0, 0.8)'
+          }}
+        >
+          {tournament?.season || '2026 SEASON'} • LIVE PLAYER AUCTION
+        </div>
+
+        {/* Modern Floating Sponsor Cards (Max 3, 3s Cycle) */}
         {showSponsors && (
-          <div className="mt-8 md:mt-10 min-h-[120px] flex items-center justify-center">
+          <div className="mt-8 md:mt-9 min-h-[115px] flex items-center justify-center">
             <AnimatePresence mode="wait">
               <motion.div
                 key={`sponsors-cycle-${cycleIndex}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.35, ease: 'easeInOut' }}
                 className="flex items-center justify-center gap-4 md:gap-5 flex-wrap"
               >
                 {visibleSponsors.map((sp, idx) => (
                   <div
                     key={`${sp.id || idx}-${idx}`}
-                    className="relative overflow-hidden shrink-0"
+                    className="relative overflow-hidden shrink-0 rounded-xl"
                     style={{
-                      width: 'clamp(150px, 15vw, 210px)',
+                      width: 'clamp(150px, 14vw, 200px)',
                       aspectRatio: '85.6 / 53.98',
-                      borderRadius: 0,
-                      border: '1px solid rgba(255, 255, 255, 0.25)',
-                      background: '#0B0F19',
-                      boxShadow: 'none',
+                      border: '1px solid rgba(255, 255, 255, 0.18)',
+                      background: 'rgba(11, 15, 25, 0.55)',
+                      backdropFilter: 'blur(10px)',
+                      WebkitBackdropFilter: 'blur(10px)',
+                      boxShadow: '0 12px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12)'
                     }}
                   >
                     {sp.imageUrl && (
@@ -137,7 +156,6 @@ const IdleStage = ({ tournament, settings = {} }) => {
                           width: '100%',
                           height: '100%',
                           objectFit: 'cover',
-                          borderRadius: 0,
                           display: 'block'
                         }}
                       />
@@ -156,14 +174,17 @@ const IdleStage = ({ tournament, settings = {} }) => {
 
 
 // ── MYSTERY CARD BACK COMPONENT (FOR SUSPENSE REVEAL) ────────────────────
-export const MysteryCardBack = ({ 
-  size = 'xl', 
-  customTheme = null, 
-  isStudio = false, 
-  selectedElement = null, 
-  onSelectElement = null, 
+export const MysteryCardBack = ({
+  size = 'xl',
+  customTheme = null,
+  isStudio = false,
+  selectedElement = null,
+  onSelectElement = null,
   centerVisual = false,
-  tournament: propTournament = null
+  tournament: propTournament = null,
+  disableShadow = false,
+  disableBackdrop = false,
+  disableEffects = false
 }) => {
   const tournCtx = useTournament();
   const tournament = propTournament || tournCtx?.tournament || storageService.getTournament();
@@ -201,7 +222,7 @@ export const MysteryCardBack = ({
     }
   };
   const visualOffsetY = centerVisual ? getCardShapeOffsetY(cfg?.cardShape) : 0;
-  
+
   let cardPath = "M 80 15 Q 160 5 240 15 L 305 55 L 305 345 L 160 405 L 15 345 L 15 55 Z";
   if (cfg?.cardShape === 'shield') {
     cardPath = "M 15 15 L 305 15 L 305 280 Q 160 440 15 280 Z";
@@ -218,7 +239,7 @@ export const MysteryCardBack = ({
   const rayColor1 = cfg?.border2 || '#f59e0b';
   const rayColor2 = cfg?.border1 || '#fbbf24';
   const fxIntensity = (cfg?.fxIntensity ?? 100) / 100;
-  const effectsOn = cfg?.enableEffects !== false;
+  const effectsOn = !disableEffects && cfg?.enableEffects !== false;
 
   const sheenSpeed = cfg?.fxSheenSpeed !== undefined ? Number(cfg.fxSheenSpeed) : 3.5;
   const sheenLag = cfg?.fxSheenLag !== undefined ? Number(cfg.fxSheenLag) : 1.5;
@@ -227,17 +248,32 @@ export const MysteryCardBack = ({
   const totalSheenCycle = Math.max(0.8, Number((sheenSpeed + sheenLag).toFixed(2)));
   const sweepPercent = Math.min(99, Math.max(15, Math.round((sheenSpeed / totalSheenCycle) * 100)));
 
+  const backTitle = (tournament?.name || 'TOTAL SPORTS').toUpperCase();
+  const baseBackTextSize = cfg?.backSideTextSize ?? 22;
+  const fittedBackTracking = backTitle.length > 22 ? 1.0 : backTitle.length > 14 ? 2.2 : 4;
+  const spaceCount = (backTitle.match(/\s/g) || []).length;
+  const weightedChars = (backTitle.length - spaceCount) * 0.43 + spaceCount * 0.24;
+  const maxBackTitleWidth = 268;
+  const totalTracking = Math.max(0, backTitle.length - 1) * fittedBackTracking;
+  const fittedBackTextSize = Math.max(
+    14,
+    Math.min(
+      Math.max(baseBackTextSize, 22),
+      Math.floor((maxBackTitleWidth - totalTracking) / Math.max(1, weightedChars))
+    )
+  );
+
   return (
-    <div 
-      style={{ 
-        width: cardWidth, 
+    <div
+      style={{
+        width: cardWidth,
         height: cardHeight,
-        filter: 'drop-shadow(0 0 50px rgba(0,0,0,0.5)) drop-shadow(0 20px 40px rgba(0,0,0,0.95))'
-      }} 
+        filter: disableShadow ? 'none' : 'drop-shadow(0 10px 18px rgba(0, 0, 0, 0.32))',
+      }}
       className="relative select-none"
     >
       {/* ── CARD BACK EFFECTS ── */}
-      {effectsOn && (
+      {effectsOn && !disableBackdrop && (
         <>
           {cfg?.fxBgRays && (
             <div
@@ -352,17 +388,16 @@ export const MysteryCardBack = ({
             }
           `}</style>
 
-          {/* Center emblem dark circle */}
-          <radialGradient id="mys-emblem-bg" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={cfg?.bgGrad4 || '#1A1F30'} />
-            <stop offset="100%" stopColor="#000000" />
-          </radialGradient>
+          {/* Logo circular clip path */}
+          <clipPath id="mys-logo-clip">
+            <circle cx="160" cy="200" r="57" />
+          </clipPath>
 
           {/* Radial center spotlight */}
           <radialGradient id="mys-spotlight" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(245,158,11,0.18)" />
-            <stop offset="60%" stopColor="rgba(245,158,11,0.06)" />
-            <stop offset="100%" stopColor="rgba(0,0,0,0)" />
+            <stop offset="0%" stopColor={cfg?.border2 || '#f59e0b'} stopOpacity="0.18" />
+            <stop offset="60%" stopColor={cfg?.border2 || '#f59e0b'} stopOpacity="0.06" />
+            <stop offset="100%" stopColor={cfg?.border2 || '#f59e0b'} stopOpacity="0" />
           </radialGradient>
 
           {/* Diagonal stripe texture (Geometric) */}
@@ -374,12 +409,12 @@ export const MysteryCardBack = ({
           <pattern id="mys-hlines" width="320" height="16" patternUnits="userSpaceOnUse">
             <line x1="0" y1="15.5" x2="320" y2="15.5" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
           </pattern>
-          
+
           {/* Hexagon texture (Modern) */}
           <pattern id="mys-hex" width="28" height="48" patternUnits="userSpaceOnUse" patternTransform="scale(0.5)">
             <path d="M14 0 L28 8 L28 24 L14 32 L0 24 L0 8 Z M14 48 L28 40 L28 24 L14 32 L0 24 L0 40 Z" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
           </pattern>
-          
+
           {/* Waves (Organic) */}
           <pattern id="mys-waves" width="100" height="40" patternUnits="userSpaceOnUse">
             <path d="M0 20 Q25 0 50 20 T100 20" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
@@ -414,250 +449,240 @@ export const MysteryCardBack = ({
         </defs>
 
         <g transform={visualOffsetY ? `translate(0, ${visualOffsetY})` : undefined}>
-        {/* ── LAYER 1: Deep background ── */}
-        <use href="#mys-shape" fill="url(#mys-bg)" />
+          {/* ── LAYER 1: Deep background ── */}
+          <use href="#mys-shape" fill="url(#mys-bg)" />
 
-        {/* ── LAYER 2: Textures based on Design Template ── */}
-        {(cfg?.backSideDesign === 'geometric' || !cfg?.backSideDesign) && (
-          <>
-            <use href="#mys-shape" fill="url(#mys-stripes)" />
-            <use href="#mys-shape" fill="url(#mys-hlines)" />
-          </>
-        )}
-        {cfg?.backSideDesign === 'modern' && (
-          <use href="#mys-shape" fill="url(#mys-hex)" />
-        )}
-        {cfg?.backSideDesign === 'organic' && (
-          <use href="#mys-shape" fill="url(#mys-waves)" />
-        )}
-        {cfg?.backSideDesign === 'circuit' && (
-          <use href="#mys-shape" fill="url(#mys-circuit)" />
-        )}
-        {cfg?.backSideDesign === 'carbon' && (
-          <use href="#mys-shape" fill="url(#mys-carbon)" />
-        )}
-        {cfg?.backSideDesign === 'halftone' && (
-          <use href="#mys-shape" fill="url(#mys-halftone)" />
-        )}
-        {cfg?.backSideDesign === 'topo' && (
-          <use href="#mys-shape" fill="url(#mys-topo)" />
-        )}
-        {/* 'minimal' has no layer 2 texture */}
-
-        {/* ── LAYER 3: Clipped design elements ── */}
-        <g clipPath="url(#mys-clip)">
-          
+          {/* ── LAYER 2: Textures based on Design Template ── */}
           {(cfg?.backSideDesign === 'geometric' || !cfg?.backSideDesign) && (
             <>
-              {/* Sweeping diagonal golden light beam (top-left to bottom-right) */}
-              <rect x="-40" y="-40" width="80" height="500" transform="rotate(-35, 160, 210)" fill="rgba(255,255,255,0.04)" />
-              <rect x="60" y="-40" width="30" height="500" transform="rotate(-35, 160, 210)" fill="rgba(255,255,255,0.03)" />
-
-              {/* Top decorative geometric triangle accent */}
-              <polygon points="160,18 130,55 190,55" fill="rgba(255,255,255,0.12)" />
-              <polygon points="160,28 140,55 180,55" fill="rgba(255,255,255,0.08)" />
-
-              {/* Horizontal accent lines (top and bottom thirds) */}
-              <line x1="30" y1="85" x2="290" y2="85" stroke="url(#mys-gold-inner)" strokeWidth="1" />
-              <line x1="30" y1="88" x2="290" y2="88" stroke="rgba(255,255,255,0.06)" strokeWidth="0.5" />
-              <line x1="30" y1="330" x2="290" y2="330" stroke="url(#mys-gold-inner)" strokeWidth="1" />
-              <line x1="30" y1="333" x2="290" y2="333" stroke="rgba(255,255,255,0.06)" strokeWidth="0.5" />
-
-              {/* Corner diamond accents - top */}
-              <polygon points="40,60 55,68 40,76" fill="rgba(255,255,255,0.25)" />
-              <polygon points="280,60 265,68 280,76" fill="rgba(255,255,255,0.25)" />
+              <use href="#mys-shape" fill="url(#mys-stripes)" />
+              <use href="#mys-shape" fill="url(#mys-hlines)" />
             </>
           )}
-
           {cfg?.backSideDesign === 'modern' && (
-            <>
-              {/* Sleek diagonal cuts */}
-              <polygon points="0,150 320,50 320,100 0,200" fill="url(#mys-gold-inner)" opacity="0.3" />
-              <polygon points="0,400 320,300 320,350 0,450" fill="url(#mys-gold-inner)" opacity="0.3" />
-              {/* Simple border trace */}
-              <use href="#mys-shape" fill="none" stroke="url(#mys-gold-inner)" strokeWidth="4" />
-            </>
+            <use href="#mys-shape" fill="url(#mys-hex)" />
           )}
-
           {cfg?.backSideDesign === 'organic' && (
-            <>
-              {/* Flowing curves */}
-              <path d="M -50 150 Q 160 50 370 150 L 370 200 Q 160 100 -50 200 Z" fill="url(#mys-gold-inner)" opacity="0.4" />
-              <path d="M -50 300 Q 160 400 370 300 L 370 250 Q 160 350 -50 250 Z" fill="url(#mys-gold-inner)" opacity="0.2" />
-            </>
+            <use href="#mys-shape" fill="url(#mys-waves)" />
           )}
-
           {cfg?.backSideDesign === 'circuit' && (
-            <>
-              {/* Cyberpunk tech nodes */}
-              <circle cx="60" cy="80" r="4" fill="rgba(255,255,255,0.3)" />
-              <circle cx="260" cy="80" r="4" fill="rgba(255,255,255,0.3)" />
-              <circle cx="60" cy="360" r="4" fill="rgba(255,255,255,0.3)" />
-              <circle cx="260" cy="360" r="4" fill="rgba(255,255,255,0.3)" />
-              <line x1="60" y1="80" x2="60" y2="360" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
-              <line x1="260" y1="80" x2="260" y2="360" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
-            </>
+            <use href="#mys-shape" fill="url(#mys-circuit)" />
           )}
-
           {cfg?.backSideDesign === 'carbon' && (
-            <>
-              {/* Sports dynamic angled bars */}
-              <polygon points="0,60 120,60 100,80 0,80" fill="url(#mys-gold-inner)" opacity="0.5" />
-              <polygon points="320,380 200,380 220,360 320,360" fill="url(#mys-gold-inner)" opacity="0.5" />
-            </>
+            <use href="#mys-shape" fill="url(#mys-carbon)" />
           )}
-
           {cfg?.backSideDesign === 'halftone' && (
-            <>
-              {/* Comic / Pop-art styling */}
-              <circle cx="160" cy="220" r="140" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="15" strokeDasharray="1 30" strokeLinecap="round" />
-            </>
+            <use href="#mys-shape" fill="url(#mys-halftone)" />
           )}
-
           {cfg?.backSideDesign === 'topo' && (
-            <>
-              {/* Topographic elevation lines */}
-              <circle cx="160" cy="220" r="100" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
-              <circle cx="160" cy="220" r="130" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
-              <circle cx="160" cy="220" r="160" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
-            </>
+            <use href="#mys-shape" fill="url(#mys-topo)" />
           )}
-          
-          {cfg?.backSideDesign === 'minimal' && (
-            <>
-              {/* Minimalist inset border */}
-              <rect x="20" y="20" width="280" height="400" rx="10" fill="none" stroke="url(#mys-gold-inner)" strokeWidth="1.5" />
-            </>
-          )}
+          {/* 'minimal' has no layer 2 texture */}
 
-          {/* Center radial spotlight (all except minimal) */}
-          {cfg?.backSideDesign !== 'minimal' && (
-            <ellipse cx="160" cy="210" rx="130" ry="100" fill="url(#mys-spotlight)" />
-          )}
+          {/* ── LAYER 3: Clipped design elements ── */}
+          <g clipPath="url(#mys-clip)">
 
-          {/* ── CENTER EMBLEM SYSTEM ── */}
-          {cfg?.showBackSideLogo !== false && (
-            <g
-              transform={`translate(${cfg?.backSideLogoX ?? 160}, ${cfg?.backSideLogoY ?? 200}) scale(${(cfg?.backSideLogoScale ?? 100)/100}) translate(-160, -200)`}
-              onClick={() => onSelectElement && onSelectElement('backLogo')}
-              style={{ cursor: isStudio ? 'pointer' : 'default' }}
-            >
-              {/* Studio Selection Ring */}
-              {isStudio && selectedElement === 'backLogo' && (
-                <circle cx="160" cy="200" r="95" fill="rgba(56, 189, 248, 0.12)" stroke="#38bdf8" strokeWidth="2.5" strokeDasharray="6 4" />
-              )}
+            {(cfg?.backSideDesign === 'geometric' || !cfg?.backSideDesign) && (
+              <>
+                {/* Sweeping diagonal golden light beam (top-left to bottom-right) */}
+                <rect x="-40" y="-40" width="80" height="500" transform="rotate(-35, 160, 210)" fill="rgba(255,255,255,0.04)" />
+                <rect x="60" y="-40" width="30" height="500" transform="rotate(-35, 160, 210)" fill="rgba(255,255,255,0.03)" />
 
-              {/* Outer rings */}
-              <circle cx="160" cy="200" r="88" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
-              <circle cx="160" cy="200" r="80" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="1" strokeDasharray="6 6" />
-              <circle cx="160" cy="200" r="70" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5" />
+                {/* Top decorative geometric triangle accent */}
+                <polygon points="160,18 130,55 190,55" fill="rgba(255,255,255,0.12)" />
+                <polygon points="160,28 140,55 180,55" fill="rgba(255,255,255,0.08)" />
 
-              {/* Dark emblem background circle */}
-              <circle cx="160" cy="200" r="58" fill="url(#mys-emblem-bg)" />
-              <circle cx="160" cy="200" r="58" fill="none" stroke="url(#mys-gold)" strokeWidth="2.5" />
+                {/* Horizontal accent lines (top and bottom thirds) */}
+                <line x1="30" y1="85" x2="290" y2="85" stroke="url(#mys-gold-inner)" strokeWidth="1" />
+                <line x1="30" y1="88" x2="290" y2="88" stroke="rgba(255,255,255,0.06)" strokeWidth="0.5" />
+                <line x1="30" y1="330" x2="290" y2="330" stroke="url(#mys-gold-inner)" strokeWidth="1" />
+                <line x1="30" y1="333" x2="290" y2="333" stroke="rgba(255,255,255,0.06)" strokeWidth="0.5" />
 
-              {/* SPL / Tournament Logo */}
-              <image
-                href={tournament?.logoUrl || "/assets/logo.png"}
-                x="122" y="162" width="76" height="76"
-                preserveAspectRatio="xMidYMid meet"
-                style={{ filter: 'drop-shadow(0px 3px 8px rgba(0,0,0,0.9))' }}
+                {/* Corner diamond accents - top */}
+                <polygon points="40,60 55,68 40,76" fill="rgba(255,255,255,0.25)" />
+                <polygon points="280,60 265,68 280,76" fill="rgba(255,255,255,0.25)" />
+              </>
+            )}
+
+            {cfg?.backSideDesign === 'modern' && (
+              <>
+                {/* Sleek diagonal cuts */}
+                <polygon points="0,150 320,50 320,100 0,200" fill="url(#mys-gold-inner)" opacity="0.3" />
+                <polygon points="0,400 320,300 320,350 0,450" fill="url(#mys-gold-inner)" opacity="0.3" />
+                {/* Simple border trace */}
+                <use href="#mys-shape" fill="none" stroke="url(#mys-gold-inner)" strokeWidth="4" />
+              </>
+            )}
+
+            {cfg?.backSideDesign === 'organic' && (
+              <>
+                {/* Flowing curves */}
+                <path d="M -50 150 Q 160 50 370 150 L 370 200 Q 160 100 -50 200 Z" fill="url(#mys-gold-inner)" opacity="0.4" />
+                <path d="M -50 300 Q 160 400 370 300 L 370 250 Q 160 350 -50 250 Z" fill="url(#mys-gold-inner)" opacity="0.2" />
+              </>
+            )}
+
+            {cfg?.backSideDesign === 'circuit' && (
+              <>
+                {/* Cyberpunk tech nodes */}
+                <circle cx="60" cy="80" r="4" fill="rgba(255,255,255,0.3)" />
+                <circle cx="260" cy="80" r="4" fill="rgba(255,255,255,0.3)" />
+                <circle cx="60" cy="360" r="4" fill="rgba(255,255,255,0.3)" />
+                <circle cx="260" cy="360" r="4" fill="rgba(255,255,255,0.3)" />
+                <line x1="60" y1="80" x2="60" y2="360" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+                <line x1="260" y1="80" x2="260" y2="360" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+              </>
+            )}
+
+            {cfg?.backSideDesign === 'carbon' && (
+              <>
+                {/* Sports dynamic angled bars */}
+                <polygon points="0,60 120,60 100,80 0,80" fill="url(#mys-gold-inner)" opacity="0.5" />
+                <polygon points="320,380 200,380 220,360 320,360" fill="url(#mys-gold-inner)" opacity="0.5" />
+              </>
+            )}
+
+            {cfg?.backSideDesign === 'halftone' && (
+              <>
+                {/* Comic / Pop-art styling */}
+                <circle cx="160" cy="220" r="140" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="15" strokeDasharray="1 30" strokeLinecap="round" />
+              </>
+            )}
+
+            {cfg?.backSideDesign === 'topo' && (
+              <>
+                {/* Topographic elevation lines */}
+                <circle cx="160" cy="220" r="100" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
+                <circle cx="160" cy="220" r="130" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+                <circle cx="160" cy="220" r="160" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+              </>
+            )}
+
+            {cfg?.backSideDesign === 'minimal' && (
+              <>
+                {/* Minimalist inset border */}
+                <rect x="20" y="20" width="280" height="400" rx="10" fill="none" stroke="url(#mys-gold-inner)" strokeWidth="1.5" />
+              </>
+            )}
+
+            {/* Center radial spotlight (all except minimal) */}
+            {cfg?.backSideDesign !== 'minimal' && (
+              <ellipse cx="160" cy="210" rx="130" ry="100" fill="url(#mys-spotlight)" />
+            )}
+
+            {/* ── CENTER EMBLEM SYSTEM ── */}
+            {cfg?.showBackSideLogo !== false && (
+              <g
+                transform={`translate(${cfg?.backSideLogoX ?? 160}, ${cfg?.backSideLogoY ?? 200}) scale(${(cfg?.backSideLogoScale ?? 100) / 100}) translate(-160, -200)`}
+                onClick={() => onSelectElement && onSelectElement('backLogo')}
+                style={{ cursor: isStudio ? 'pointer' : 'default' }}
+              >
+                {/* Studio Selection Ring */}
+                {isStudio && selectedElement === 'backLogo' && (
+                  <circle cx="160" cy="200" r="95" fill="rgba(56, 189, 248, 0.12)" stroke="#38bdf8" strokeWidth="2.5" strokeDasharray="6 4" />
+                )}
+
+                {/* Outer rings */}
+                <circle cx="160" cy="200" r="88" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="2" />
+                <circle cx="160" cy="200" r="80" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="1" strokeDasharray="6 6" />
+                <circle cx="160" cy="200" r="70" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5" />
+
+                {/* Total Sports / Tournament Logo (transparent backdrop, fitted to ring) */}
+                <image
+                  href={tournament?.logoUrl || "/favicon.svg"}
+                  x="102" y="142" width="116" height="116"
+                  clipPath="url(#mys-logo-clip)"
+                  preserveAspectRatio="xMidYMid meet"
+                />
+
+                {/* Crisp accent ring around logo */}
+                <circle cx="160" cy="200" r="58" fill="none" stroke="url(#mys-gold)" strokeWidth="2.5" />
+              </g>
+            )}
+
+            {/* ── BOTTOM BRANDING SECTION ── */}
+            {cfg?.showBackSideText !== false && (
+              <g
+                transform={`translate(${(cfg?.backSideTextX ?? 160) - 160}, ${(cfg?.backSideTextY ?? 315) - 315})`}
+                onClick={() => onSelectElement && onSelectElement('backText')}
+                style={{ cursor: isStudio ? 'pointer' : 'default' }}
+              >
+                {/* Studio Selection Box */}
+                {isStudio && selectedElement === 'backText' && (
+                  <rect x="25" y="290" width="270" height="54" rx="6" fill="rgba(56, 189, 248, 0.12)" stroke="#38bdf8" strokeWidth="2" strokeDasharray="6 4" />
+                )}
+
+                {/* Divider dots */}
+                <circle cx="140" cy="290" r="1.5" fill="rgba(255,255,255,0.6)" />
+                <circle cx="160" cy="290" r="1.5" fill="rgba(255,255,255,0.9)" />
+                <circle cx="180" cy="290" r="1.5" fill="rgba(255,255,255,0.6)" />
+
+                {/* SUPER PREMIER LEAGUE / Custom tournament text (auto-fitted to card width) */}
+                <text
+                  x="160" y="315"
+                  fontFamily="var(--font-broadcast), 'Bebas Neue', Impact, sans-serif"
+                  fontSize={fittedBackTextSize}
+                  fontWeight="700"
+                  fill="url(#mys-gold)"
+                  textAnchor="middle"
+                  style={{ letterSpacing: `${fittedBackTracking}px` }}
+                >{backTitle}</text>
+
+                {/* Season text */}
+                <text
+                  x="160" y={315 + 18}
+                  fontFamily="Arial, sans-serif"
+                  fontSize={Math.max(11, baseBackTextSize - 11)}
+                  fontWeight="500"
+                  fill="rgba(255,255,255,0.58)"
+                  textAnchor="middle"
+                  style={{ letterSpacing: '3px' }}
+                >{(tournament?.season || '2026 SEASON').toUpperCase()}</text>
+              </g>
+            )}
+
+            {/* Bottom corner accents (Geometric only) */}
+            {(cfg?.backSideDesign === 'geometric' || !cfg?.backSideDesign) && (
+              <>
+                <polygon points="40,345 55,337 40,329" fill="rgba(255,255,255,0.25)" />
+                <polygon points="280,345 265,337 280,329" fill="rgba(255,255,255,0.25)" />
+              </>
+            )}
+
+            {/* Surface Sheen Sweep */}
+            {effectsOn && cfg?.fxSurfaceSheen !== false && (
+              <rect
+                x="-160"
+                y="-100"
+                width={sheenSize}
+                height="700"
+                fill="url(#mys-sheen-beam)"
+                className="sheen-run-back"
+                style={{ pointerEvents: 'none', mixBlendMode: 'overlay' }}
               />
-              {!tournament?.logoUrl && (
-                <foreignObject x="124" y="162" width="76" height="76">
-                  <div xmlns="http://www.w3.org/1999/xhtml" style={{
-                    width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontFamily: "'Bebas Neue', Impact, 'Arial Black', sans-serif", fontSize: '16px', fontWeight: 'bold',
-                    color: '#FFFFFF', letterSpacing: '2px', textShadow: '0px 1px 5px rgba(0,0,0,0.95)', pointerEvents: 'none'
-                  }}>SPL</div>
-                </foreignObject>
-              )}
-            </g>
-          )}
+            )}
+          </g>
 
-          {/* ── BOTTOM BRANDING SECTION ── */}
-          {cfg?.showBackSideText !== false && (
-            <g
-              transform={`translate(${(cfg?.backSideTextX ?? 160) - 160}, ${(cfg?.backSideTextY ?? 315) - 315})`}
-              onClick={() => onSelectElement && onSelectElement('backText')}
-              style={{ cursor: isStudio ? 'pointer' : 'default' }}
-            >
-              {/* Studio Selection Box */}
-              {isStudio && selectedElement === 'backText' && (
-                <rect x="25" y="290" width="270" height="54" rx="6" fill="rgba(56, 189, 248, 0.12)" stroke="#38bdf8" strokeWidth="2" strokeDasharray="6 4" />
-              )}
+          {/* ── LAYER 4: Outer gold border (drawn last so it's on top) ── */}
+          <use href="#mys-shape" fill="none" stroke="url(#mys-gold)" strokeWidth="5" />
+          {/* Inner gold accent border */}
+          <use href="#mys-shape" fill="none" stroke="rgba(254,240,138,0.2)" strokeWidth="2" />
 
-              {/* Divider dots */}
-              <circle cx="140" cy="290" r="1.5" fill="rgba(255,255,255,0.6)" />
-              <circle cx="160" cy="290" r="1.5" fill="rgba(255,255,255,0.9)" />
-              <circle cx="180" cy="290" r="1.5" fill="rgba(255,255,255,0.6)" />
-
-              {/* SUPER PREMIER LEAGUE / Custom tournament text */}
-              <text
-                x="160" y="315"
-                fontFamily="'Bebas Neue', Impact, sans-serif"
-                fontSize={cfg?.backSideTextSize ?? 22}
-                fontWeight="700"
-                fill="url(#mys-gold)"
-                textAnchor="middle"
-                style={{ letterSpacing: '4px' }}
-              >{tournament?.name || 'SUPER PREMIER LEAGUE'}</text>
-
-              {/* Season text */}
-              <text
-                x="160" y={315 + 17}
-                fontFamily="Arial, sans-serif"
-                fontSize={Math.max(10, (cfg?.backSideTextSize ?? 22) - 12)}
-                fontWeight="400"
-                fill="rgba(255,255,255,0.35)"
-                textAnchor="middle"
-                style={{ letterSpacing: '3px' }}
-              >2026 SEASON</text>
-            </g>
-          )}
-
-          {/* Bottom corner accents (Geometric only) */}
-          {(cfg?.backSideDesign === 'geometric' || !cfg?.backSideDesign) && (
-            <>
-              <polygon points="40,345 55,337 40,329" fill="rgba(255,255,255,0.25)" />
-              <polygon points="280,345 265,337 280,329" fill="rgba(255,255,255,0.25)" />
-            </>
-          )}
-
-          {/* Surface Sheen Sweep */}
-          {effectsOn && cfg?.fxSurfaceSheen !== false && (
-            <rect
-              x="-160"
-              y="-100"
-              width={sheenSize}
-              height="700"
-              fill="url(#mys-sheen-beam)"
-              className="sheen-run-back"
-              style={{ pointerEvents: 'none', mixBlendMode: 'overlay' }}
+          {/* Border FX: Perimeter Gleam Tracer */}
+          {effectsOn && cfg?.fxBorderGleam && (
+            <use
+              href="#mys-shape"
+              fill="none"
+              stroke={cfg?.border1 || '#ffffff'}
+              strokeWidth="3.5"
+              className="spl-border-gleam-line"
+              style={{
+                '--border-gleam-color': cfg?.border2 || '#f59e0b',
+                mixBlendMode: 'screen',
+                pointerEvents: 'none',
+              }}
             />
           )}
-        </g>
-
-        {/* ── LAYER 4: Outer gold border (drawn last so it's on top) ── */}
-        <use href="#mys-shape" fill="none" stroke="url(#mys-gold)" strokeWidth="5" />
-        {/* Inner gold accent border */}
-        <use href="#mys-shape" fill="none" stroke="rgba(254,240,138,0.2)" strokeWidth="2" />
-
-        {/* Border FX: Perimeter Gleam Tracer */}
-        {effectsOn && cfg?.fxBorderGleam && (
-          <use
-            href="#mys-shape"
-            fill="none"
-            stroke={cfg?.border1 || '#ffffff'}
-            strokeWidth="3.5"
-            className="spl-border-gleam-line"
-            style={{
-              '--border-gleam-color': cfg?.border2 || '#f59e0b',
-              mixBlendMode: 'screen',
-              pointerEvents: 'none',
-            }}
-          />
-        )}
         </g>
       </svg>
     </div>
@@ -723,22 +748,43 @@ const IntroStage = ({ player, tournament, settings }) => {
     >
       <motion.div
         key={`mystery-flipper-${displayPlayer?.id || player?.id}`}
-        initial={{ scale: 0.88, opacity: 0, y: 20 }}
+        initial={{ scale: 0.9, opacity: 0, y: 16 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
-        exit={{ scale: 0.88, opacity: 0 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        style={{ perspective: 1200 }}
-        className="flex items-center justify-center"
+        exit={{ scale: 0.9, opacity: 0 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        style={{ perspective: 1400 }}
+        className="flex items-center justify-center relative z-10"
       >
-        {/* Flipper — this is what rotates */}
+        {/* Lightweight GPU-only shadow backdrop (animates opacity only — zero SVG re-blur during 3D flip) */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            width: Math.round(CARD_W * 0.86),
+            height: Math.round(CARD_H * 0.86),
+            borderRadius: '36px',
+            background: 'radial-gradient(ellipse at center, rgba(0, 0, 0, 0.48) 0%, rgba(0, 0, 0, 0.24) 55%, rgba(0, 0, 0, 0) 80%)',
+            filter: 'blur(20px)',
+            transform: `translateY(14px) scale(${flipped && !revealed ? 0.88 : 1})`,
+            opacity: revealed ? 0.82 : flipped ? 0.2 : 0.55,
+            transition: 'opacity 750ms cubic-bezier(0.22, 1, 0.36, 1), transform 750ms cubic-bezier(0.22, 1, 0.36, 1)',
+            pointerEvents: 'none',
+            zIndex: 0,
+            willChange: 'opacity, transform',
+          }}
+        />
+
+        {/* Flipper — GPU-promoted 3D card */}
         <motion.div
           animate={{ rotateY: flipped ? 180 : 0 }}
-          transition={{ duration: 1.05, ease: [0.4, 0, 0.2, 1] }}
+          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
           style={{
             width: CARD_W,
             height: CARD_H,
             position: 'relative',
+            zIndex: 1,
             transformStyle: 'preserve-3d',
+            willChange: 'transform',
           }}
           className="flex items-center justify-center"
         >
@@ -749,12 +795,21 @@ const IntroStage = ({ player, tournament, settings }) => {
               inset: 0,
               backfaceVisibility: 'hidden',
               WebkitBackfaceVisibility: 'hidden',
+              transform: 'translateZ(1px)',
+              willChange: 'transform',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <MysteryCardBack size="xl" centerVisual={true} tournament={tournament} />
+            <MysteryCardBack
+              size="xl"
+              centerVisual={true}
+              tournament={tournament}
+              disableShadow={true}
+              disableBackdrop={true}
+              disableEffects={flipped}
+            />
           </div>
 
           {/* ── FRONT FACE (player card) — pre-rotated 180° so it starts hidden ── */}
@@ -764,7 +819,8 @@ const IntroStage = ({ player, tournament, settings }) => {
               inset: 0,
               backfaceVisibility: 'hidden',
               WebkitBackfaceVisibility: 'hidden',
-              transform: 'rotateY(180deg)',
+              transform: 'rotateY(180deg) translateZ(1px)',
+              willChange: 'transform',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -777,6 +833,9 @@ const IntroStage = ({ player, tournament, settings }) => {
                 theme={cardTheme}
                 highlight={false}
                 centerVisual={true}
+                disableShadow={true}
+                disableBackdrop={true}
+                disableEffects={!revealed}
               />
             </div>
           </div>
@@ -852,15 +911,15 @@ const BiddingStage = ({
 
         {/* MAIN STAGE: DUAL-COLUMN BROADCAST GRID */}
         <div className="flex items-center justify-center gap-16 lg:gap-24 w-full max-w-[1300px] my-auto">
-          
-          {/* LEFT COLUMN: HERO EA FC PLAYER CARD (3D Card Flipping Transition) */}
-          <div className="flex-shrink-0 relative z-20 flex items-center justify-center">
+
+          {/* LEFT COLUMN: HERO EA FC PLAYER CARD (Smooth GPU Entrance) */}
+          <div className="flex-shrink-0 relative z-20 flex items-center justify-center" style={{ perspective: 1400 }}>
             <AnimatePresence mode="wait">
               <motion.div
                 key={`hero-card-${player?.id}`}
                 initial={{
-                  rotateY: -90,
-                  scale: 0.78,
+                  rotateY: -65,
+                  scale: 0.9,
                   opacity: 0,
                 }}
                 animate={{
@@ -869,32 +928,26 @@ const BiddingStage = ({
                   opacity: 1,
                 }}
                 exit={{
-                  rotateY: 90,
-                  scale: 0.78,
+                  rotateY: 65,
+                  scale: 0.9,
                   opacity: 0,
-                  transition: { duration: 0.35, ease: 'easeIn' },
+                  transition: { duration: 0.25, ease: 'easeIn' },
                 }}
                 transition={{
-                  duration: 0.8,
+                  duration: 0.55,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 className="relative flex items-center justify-center"
-                style={{ perspective: 1200, transformStyle: 'preserve-3d' }}
+                style={{ willChange: 'transform, opacity' }}
               >
-                {/* Dynamic celebratory team aura behind card with burst entrance */}
-                <motion.div 
-                  initial={{ scale: 0.45, opacity: 0 }}
-                  animate={{ scale: [0.45, 1.25, 1], opacity: [0, 0.48, 0.28] }}
-                  transition={{ duration: 1.1, ease: "easeOut" }}
-                  className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[440px] h-[560px] blur-[110px] -z-10 rounded-full mix-blend-screen pointer-events-none" 
-                  style={{ backgroundColor: teamColor }}
-                />
                 <EFootballCard
                   player={player}
                   size="xl"
                   theme={cardTheme}
                   highlight={true}
                   centerVisual={true}
+                  disableShadow={false}
+                  disableBackdrop={true}
                 />
               </motion.div>
             </AnimatePresence>
@@ -913,17 +966,16 @@ const BiddingStage = ({
           >
             {/* 1. CURRENT BID SECTION */}
             <div className="flex flex-col items-center w-full text-center">
-              <span 
-                className="text-xs tracking-[0.45em] text-white/60 uppercase mb-3 font-bold drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]" 
+              <span
+                className="text-xs tracking-[0.45em] text-white/60 uppercase mb-3 font-bold drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 Current Bid
               </span>
-              <span 
-                className={`text-[115px] lg:text-[130px] leading-none text-white font-black drop-shadow-[0_8px_32px_rgba(0,0,0,0.95)] transition-all duration-300 ${
-                  flash ? 'scale-105 text-amber-400' : ''
-                }`} 
-                style={{ 
+              <span
+                className={`text-[115px] lg:text-[130px] leading-none text-white font-black drop-shadow-[0_8px_32px_rgba(0,0,0,0.95)] transition-all duration-300 ${flash ? 'scale-105 text-amber-400' : ''
+                  }`}
+                style={{
                   fontFamily: 'var(--font-broadcast)',
                   letterSpacing: '0.08em'
                 }}
@@ -937,8 +989,8 @@ const BiddingStage = ({
 
             {/* 2. LEADING CLUB SECTION (CLEAN & UNBOXED — LOGO BG REMOVED) */}
             <div className="flex flex-col items-center w-full">
-              <span 
-                className="text-[11px] tracking-[0.4em] text-white/50 uppercase mb-3 font-bold drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]" 
+              <span
+                className="text-[11px] tracking-[0.4em] text-white/50 uppercase mb-3 font-bold drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 {leadingTeam ? 'Leading Club' : 'Awaiting Bids'}
@@ -947,17 +999,17 @@ const BiddingStage = ({
                 <div className="flex items-center justify-center gap-5">
                   <div className="flex items-center justify-center shrink-0">
                     {leadingTeam.logoUrl ? (
-                      <img 
-                        src={leadingTeam.logoUrl} 
-                        alt={leadingTeam.name} 
-                        className="w-16 h-16 lg:w-20 lg:h-20 object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.95)] transition-transform duration-300" 
+                      <img
+                        src={leadingTeam.logoUrl}
+                        alt={leadingTeam.name}
+                        className="w-16 h-16 lg:w-20 lg:h-20 object-contain drop-shadow-[0_8px_24px_rgba(0,0,0,0.95)] transition-transform duration-300"
                       />
                     ) : (
                       <Shield className="w-14 h-14 lg:w-16 lg:h-16 drop-shadow-[0_8px_24px_rgba(0,0,0,0.95)]" style={{ color: leadingTeam.primaryColor || '#38bdf8' }} />
                     )}
                   </div>
-                  <span 
-                    className="text-4xl lg:text-5xl text-white font-black tracking-widest uppercase drop-shadow-[0_4px_20px_rgba(0,0,0,0.95)]" 
+                  <span
+                    className="text-4xl lg:text-5xl text-white font-black tracking-widest uppercase drop-shadow-[0_4px_20px_rgba(0,0,0,0.95)]"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     {leadingTeam.name}
@@ -978,8 +1030,8 @@ const BiddingStage = ({
             {/* 3. RECENT ACTIVITY (SHOWS REAL CLUB LOGO CRESTS) */}
             {recentBids.length > 0 && (
               <div className="flex flex-col items-center w-full max-w-[460px]">
-                <span 
-                  className="text-[11px] tracking-[0.4em] text-white/50 uppercase mb-4 font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" 
+                <span
+                  className="text-[11px] tracking-[0.4em] text-white/50 uppercase mb-4 font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   Recent Activity
@@ -987,12 +1039,12 @@ const BiddingStage = ({
                 <div className="flex flex-col gap-3.5 w-full">
                   {recentBids.map((bid, idx) => {
                     const team = allTeams.find(t => t.id === bid.teamId) ||
-                                 allTeams.find(t => t.name?.toLowerCase() === bid.teamName?.toLowerCase()) ||
-                                 { name: bid.teamName || 'Club', primaryColor: '#3b82f6', logoUrl: null };
+                      allTeams.find(t => t.name?.toLowerCase() === bid.teamName?.toLowerCase()) ||
+                      { name: bid.teamName || 'Club', primaryColor: '#3b82f6', logoUrl: null };
                     const isLatest = idx === 0;
                     return (
-                      <div 
-                        key={bid.id || idx} 
+                      <div
+                        key={bid.id || idx}
                         className="flex items-center justify-between w-full"
                       >
                         {/* Club Logo Crest + Team Name */}
@@ -1000,20 +1052,19 @@ const BiddingStage = ({
                           {/* Club Logo */}
                           <div className="w-6 h-6 flex items-center justify-center shrink-0">
                             {team.logoUrl ? (
-                              <img 
-                                src={team.logoUrl} 
-                                alt={team.name} 
-                                className="max-w-[24px] max-h-[24px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]" 
+                              <img
+                                src={team.logoUrl}
+                                alt={team.name}
+                                className="max-w-[24px] max-h-[24px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
                               />
                             ) : (
                               <Shield size={16} style={{ color: team.primaryColor || '#38bdf8' }} className="drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]" />
                             )}
                           </div>
 
-                          <span 
-                            className={`text-sm uppercase tracking-widest font-bold truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] ${
-                              isLatest ? 'text-amber-400 font-extrabold' : 'text-white/80'
-                            }`} 
+                          <span
+                            className={`text-sm uppercase tracking-widest font-bold truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] ${isLatest ? 'text-amber-400 font-extrabold' : 'text-white/80'
+                              }`}
                             style={{ fontFamily: 'var(--font-display)' }}
                             title={team.name}
                           >
@@ -1022,19 +1073,17 @@ const BiddingStage = ({
                         </div>
 
                         {/* Connecting Dotted Line */}
-                        <div 
-                          className={`flex-1 border-b border-dashed mx-3 ${
-                            isLatest ? 'border-amber-400/40' : 'border-white/20'
-                          }`} 
+                        <div
+                          className={`flex-1 border-b border-dashed mx-3 ${isLatest ? 'border-amber-400/40' : 'border-white/20'
+                            }`}
                         />
 
                         {/* Bid Amount with gap on numbers */}
                         <div className="flex items-center flex-shrink-0">
-                          <span 
-                            className={`text-2xl font-black drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] ${
-                              isLatest ? 'text-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.6)]' : 'text-white/80'
-                            }`} 
-                            style={{ 
+                          <span
+                            className={`text-2xl font-black drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] ${isLatest ? 'text-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.6)]' : 'text-white/80'
+                              }`}
+                            style={{
                               fontFamily: 'var(--font-broadcast)',
                               letterSpacing: '0.06em'
                             }}
@@ -1058,7 +1107,7 @@ const BiddingStage = ({
 // ── 4. SOLD STAGE ───────────────────────────────────────────────────────
 const SoldStage = ({ player, winningTeam, finalPrice, tournament, settings, teams = [] }) => {
   const cardTheme = settings?.cardTheme || 'GOLD';
-  
+
   // Robust winning team resolution (supporting object or ID fallback to allTeams / storage)
   const resolvedTeam = useMemo(() => {
     if (winningTeam?.name && winningTeam?.logoUrl) return winningTeam;
@@ -1084,26 +1133,26 @@ const SoldStage = ({ player, winningTeam, finalPrice, tournament, settings, team
       {/* MASSIVE TEAM LOGO AURA BACKGROUND */}
       {resolvedTeam?.logoUrl && (
         <div className="absolute inset-0 flex items-center justify-center opacity-[0.08] mix-blend-screen pointer-events-none z-0">
-          <motion.img 
+          <motion.img
             initial={{ scale: 0.5, rotate: -20, opacity: 0 }}
             animate={{ scale: 1.8, rotate: 0, opacity: 1 }}
             transition={{ duration: 1.8, ease: "easeOut" }}
-            src={resolvedTeam.logoUrl} 
+            src={resolvedTeam.logoUrl}
             className="w-[850px] h-[850px] object-contain blur-[2px]"
           />
         </div>
       )}
-      
+
       {/* Ambient Color Glow (Vibrant Celebratory Aura) */}
-      <div 
+      <div
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[850px] h-[850px] blur-[150px] -z-10 rounded-full opacity-40 pointer-events-none"
-        style={{ 
+        style={{
           background: `radial-gradient(circle, ${teamColor} 0%, rgba(251,191,36,0.3) 40%, transparent 70%)`
         }}
       />
 
       <div className="relative z-10 w-full h-full flex items-center justify-center p-6 md:p-8 select-none">
-        
+
         {/* TOP HEADER: OFFICIAL TRANSFER TO [TEAM] (Pinned to top so card centers on Y) */}
         <motion.div
           initial={{ y: -50, opacity: 0 }}
@@ -1114,8 +1163,8 @@ const SoldStage = ({ player, winningTeam, finalPrice, tournament, settings, team
           <div className="text-xs md:text-sm tracking-[0.5em] text-white/70 uppercase mb-2 font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style={{ fontFamily: 'var(--font-display)' }}>
             Official Transfer To
           </div>
-          <div 
-            className="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-wide drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)] text-center leading-tight" 
+          <div
+            className="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-wide drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)] text-center leading-tight"
             style={{ fontFamily: 'var(--font-broadcast)', color: teamColor }}
           >
             {resolvedTeam?.name || 'NEW CLUB'}
@@ -1124,7 +1173,7 @@ const SoldStage = ({ player, winningTeam, finalPrice, tournament, settings, team
 
         {/* HORIZONTAL COLLAB LAYOUT (Positioned just slightly bottom to sit naturally in pitch view) */}
         <div className="flex items-center justify-center gap-8 md:gap-14 lg:gap-16 w-full max-w-[1440px] translate-y-2 md:translate-y-3">
-          
+
           {/* LEFT: FINAL TRANSFER FEE */}
           <motion.div
             initial={{ x: -60, opacity: 0 }}
@@ -1157,57 +1206,57 @@ const SoldStage = ({ player, winningTeam, finalPrice, tournament, settings, team
               highlight={true}
               centerVisual={true}
             />
-            
+
             {/* CLEAN & SIMPLE BROADCAST SOLD BANNER (Edge-to-Edge Card Fit) */}
             <motion.div
-               initial={{ scale: 2.2, opacity: 0, y: '-50%' }}
-               animate={{ scale: 1, opacity: 1, y: '-50%' }}
-               transition={{ type: 'spring', stiffness: 220, damping: 15, delay: 0.5 }}
-               style={{
-                 position: 'absolute',
-                 top: '55%',
-                 left: 0,
-                 right: 0,
-                 width: '100%',
-                 transformOrigin: 'center center',
-               }}
-               className="pointer-events-none z-50 flex items-center justify-center select-none"
+              initial={{ scale: 2.2, opacity: 0, y: '-50%' }}
+              animate={{ scale: 1, opacity: 1, y: '-50%' }}
+              transition={{ type: 'spring', stiffness: 220, damping: 15, delay: 0.5 }}
+              style={{
+                position: 'absolute',
+                top: '55%',
+                left: 0,
+                right: 0,
+                width: '100%',
+                transformOrigin: 'center center',
+              }}
+              className="pointer-events-none z-50 flex items-center justify-center select-none"
             >
-               <div 
-                 style={{ 
-                   width: '100%',
-                   background: 'linear-gradient(180deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%)',
-                   boxShadow: '0 14px 35px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.35)'
-                 }}
-                 className="h-[70px] border-y-2 border-white/25 flex items-center justify-center select-none"
-               >
-                 <span 
-                   className="text-white font-black text-[52px] md:text-[56px] uppercase leading-none select-none text-center" 
-                   style={{ 
-                     fontFamily: 'var(--font-broadcast)',
-                     letterSpacing: '0.24em',
-                     marginRight: '-0.24em',
-                     textShadow: '0 2px 8px rgba(0, 0, 0, 0.6)'
-                   }}
-                 >
-                   SOLD
-                 </span>
-               </div>
+              <div
+                style={{
+                  width: '100%',
+                  background: 'linear-gradient(180deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%)',
+                  boxShadow: '0 14px 35px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.35)'
+                }}
+                className="h-[70px] border-y-2 border-white/25 flex items-center justify-center select-none"
+              >
+                <span
+                  className="text-white font-black text-[52px] md:text-[56px] uppercase leading-none select-none text-center"
+                  style={{
+                    fontFamily: 'var(--font-broadcast)',
+                    letterSpacing: '0.24em',
+                    marginRight: '-0.24em',
+                    textShadow: '0 2px 8px rgba(0, 0, 0, 0.6)'
+                  }}
+                >
+                  SOLD
+                </span>
+              </div>
             </motion.div>
           </motion.div>
 
           {/* RIGHT: THE TEAM LOGO */}
           <motion.div
-             initial={{ x: 60, opacity: 0 }}
-             animate={{ x: 0, opacity: 1 }}
-             transition={{ type: 'spring', stiffness: 120, damping: 18, delay: 0.4 }}
-             className="flex-1 flex justify-start items-center"
+            initial={{ x: 60, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 120, damping: 18, delay: 0.4 }}
+            className="flex-1 flex justify-start items-center"
           >
-             {resolvedTeam?.logoUrl ? (
-                <img src={resolvedTeam.logoUrl} alt={resolvedTeam.name || "Team"} className="w-32 h-32 md:w-48 md:h-48 object-contain drop-shadow-[0_20px_45px_rgba(0,0,0,0.95)]" />
-             ) : (
-                <Shield className="w-32 h-32 md:w-48 md:h-48 drop-shadow-[0_20px_45px_rgba(0,0,0,0.95)]" style={{ color: teamColor }} />
-             )}
+            {resolvedTeam?.logoUrl ? (
+              <img src={resolvedTeam.logoUrl} alt={resolvedTeam.name || "Team"} className="w-32 h-32 md:w-48 md:h-48 object-contain drop-shadow-[0_20px_45px_rgba(0,0,0,0.95)]" />
+            ) : (
+              <Shield className="w-32 h-32 md:w-48 md:h-48 drop-shadow-[0_20px_45px_rgba(0,0,0,0.95)]" style={{ color: teamColor }} />
+            )}
           </motion.div>
 
         </div>
@@ -1221,9 +1270,9 @@ const DynamicSignature = ({ playerName = 'Player Signature' }) => {
   return (
     <div className="relative w-full h-full flex items-center justify-start overflow-hidden">
       {/* Animated Signature Ink Paths */}
-      <svg 
-        viewBox="0 0 380 75" 
-        className="w-full h-full max-w-[340px]" 
+      <svg
+        viewBox="0 0 380 75"
+        className="w-full h-full max-w-[340px]"
         style={{ filter: 'drop-shadow(0 1px 2px rgba(15,23,42,0.15))' }}
       >
         {/* Main Initial Flourish Loop */}
@@ -1376,7 +1425,7 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
       </div>
 
       {/* ── 1. LUMINOUS WHITE & GOLDEN GLOWING GRADIENT (OPAQUE LUXURY BACKDROP) ── */}
-      <div 
+      <div
         className="absolute inset-0 z-0 pointer-events-none"
         style={{
           background: 'radial-gradient(circle at 50% 30%, #ffffff 0%, #fffdf2 20%, #fef3c7 45%, #fde68a 70%, #f59e0b 95%, #d97706 100%)',
@@ -1396,18 +1445,18 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
       {/* ── 3. MASSIVE TEAM WATERMARK IN GOLDEN GLOW ── */}
       {winningTeam?.logoUrl && (
         <div className="absolute right-[-8%] top-1/2 -translate-y-1/2 opacity-[0.12] pointer-events-none z-0">
-          <motion.img 
+          <motion.img
             initial={{ scale: 0.8, rotate: -10, opacity: 0 }}
             animate={{ scale: 1.8, rotate: 5, opacity: 1 }}
             transition={{ duration: 2.2, ease: "easeOut" }}
-            src={winningTeam.logoUrl} 
+            src={winningTeam.logoUrl}
             className="w-[900px] h-[900px] object-contain blur-[1px]"
           />
         </div>
       )}
 
       {/* ── 4. PULSING TEAM AURA BLENDED INTO GOLDEN LIGHT ── */}
-      <div 
+      <div
         className="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] blur-[180px] -z-0 rounded-full opacity-30 pointer-events-none"
         style={{ backgroundColor: teamColor }}
       />
@@ -1417,22 +1466,22 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
         {[...Array(20)].map((_, i) => (
           <motion.div
             key={i}
-            initial={{ 
-              x: ((i * 83) % 1400) - 700, 
-              y: 400 + (i * 20), 
-              opacity: 0, 
-              scale: 0.6 
+            initial={{
+              x: ((i * 83) % 1400) - 700,
+              y: 400 + (i * 20),
+              opacity: 0,
+              scale: 0.6
             }}
-            animate={{ 
-              y: -400 - (i * 20), 
-              opacity: [0, 0.85, 0], 
-              scale: [0.6, 1.3, 0.4] 
+            animate={{
+              y: -400 - (i * 20),
+              opacity: [0, 0.85, 0],
+              scale: [0.6, 1.3, 0.4]
             }}
-            transition={{ 
-              duration: 3.5 + (i % 4) * 1.2, 
-              repeat: Infinity, 
+            transition={{
+              duration: 3.5 + (i % 4) * 1.2,
+              repeat: Infinity,
               delay: (i % 5) * 0.5,
-              ease: "easeInOut" 
+              ease: "easeInOut"
             }}
             className="absolute top-1/2 left-1/2 w-2.5 h-2.5 rounded-full"
             style={{
@@ -1445,7 +1494,7 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
 
       {/* ── 6. MAIN PRESENTATION CONTENT ── */}
       <div className="relative z-10 w-full h-full flex flex-col items-center justify-center p-6 md:p-10 select-none">
-        
+
         {/* TOP MARQUEE: WELCOME TO [CLUB NAME] */}
         <motion.div
           initial={{ y: -40, opacity: 0 }}
@@ -1455,15 +1504,15 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
         >
           <div className="inline-flex items-center gap-2 px-5 py-1.5 rounded-full bg-white/80 border border-amber-300 shadow-md mb-2">
             <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-            <span 
-              className="text-xs font-black uppercase tracking-[0.35em] text-amber-900" 
+            <span
+              className="text-xs font-black uppercase tracking-[0.35em] text-amber-900"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               OFFICIAL SQUAD UNVEILING • SEASON {tournament?.season || '2026'}
             </span>
           </div>
 
-          <h1 
+          <h1
             className="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tight text-slate-950 leading-none drop-shadow-sm text-center"
             style={{ fontFamily: 'var(--font-broadcast)' }}
           >
@@ -1474,7 +1523,7 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
 
         {/* 2-COLUMN BROADCAST UNVEILING STAGE */}
         <div className="flex flex-col lg:flex-row items-center justify-center gap-10 lg:gap-14 xl:gap-20 w-full max-w-[1380px]">
-          
+
           {/* LEFT: THE HERO CARD (PROUDLY WEARING NEW CREST) */}
           <motion.div
             initial={{ scale: 0.8, x: -50, opacity: 0 }}
@@ -1483,7 +1532,7 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
             className="relative z-20 shrink-0 flex flex-col items-center"
           >
             {/* Card Glow */}
-            <div 
+            <div
               className="absolute -inset-6 rounded-3xl opacity-50 blur-2xl pointer-events-none -z-10"
               style={{ background: `radial-gradient(circle, ${teamColor} 0%, rgba(245,158,11,0.4) 60%, transparent 100%)` }}
             />
@@ -1511,8 +1560,8 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
             >
               <div className="px-6 py-2 rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 border-2 border-white shadow-[0_8px_25px_rgba(245,158,11,0.6)] flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-slate-950 inline-block" />
-                <span 
-                  className="text-slate-950 font-black text-sm md:text-base tracking-[0.2em] uppercase leading-none" 
+                <span
+                  className="text-slate-950 font-black text-sm md:text-base tracking-[0.2em] uppercase leading-none"
                   style={{ fontFamily: 'var(--font-broadcast)' }}
                 >
                   CONTRACT CERTIFIED • 2026
@@ -1529,7 +1578,7 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
             className="flex-1 w-full max-w-[620px] bg-white/85 backdrop-blur-2xl border border-white/90 rounded-[32px] p-7 md:p-8 shadow-[0_30px_70px_rgba(180,83,9,0.18),0_10px_25px_rgba(0,0,0,0.04)] flex flex-col gap-4 md:gap-5 relative overflow-hidden self-center"
           >
             {/* Ambient subtle warm corner glow */}
-            <div 
+            <div
               className="absolute -top-24 -right-24 w-60 h-60 rounded-full blur-3xl opacity-20 pointer-events-none"
               style={{ backgroundColor: teamColor }}
             />
@@ -1539,24 +1588,24 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
               <div className="flex items-center gap-3.5">
                 <div className="w-13 h-13 md:w-14 md:h-14 flex items-center justify-center shrink-0">
                   {winningTeam?.logoUrl ? (
-                    <img 
-                      src={winningTeam.logoUrl} 
-                      alt={winningTeam.name} 
-                      className="w-full h-full object-contain drop-shadow-md" 
+                    <img
+                      src={winningTeam.logoUrl}
+                      alt={winningTeam.name}
+                      className="w-full h-full object-contain drop-shadow-md"
                     />
                   ) : (
                     <Shield className="w-10 h-10 drop-shadow-md" style={{ color: teamColor }} />
                   )}
                 </div>
                 <div>
-                  <div 
-                    className="text-[10px] font-extrabold uppercase tracking-[0.25em] text-slate-400 leading-none mb-1.5" 
+                  <div
+                    className="text-[10px] font-extrabold uppercase tracking-[0.25em] text-slate-400 leading-none mb-1.5"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     OFFICIAL SQUAD SIGNING
                   </div>
-                  <div 
-                    className="text-2xl md:text-3xl font-black text-slate-950 uppercase leading-none" 
+                  <div
+                    className="text-2xl md:text-3xl font-black text-slate-950 uppercase leading-none"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     {winningTeam?.name || 'FRANCHISE'}
@@ -1567,8 +1616,8 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
               <div className="text-right">
                 <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 shadow-sm">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span 
-                    className="text-xs font-black uppercase tracking-widest text-emerald-800 leading-none" 
+                  <span
+                    className="text-xs font-black uppercase tracking-widest text-emerald-800 leading-none"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     RATIFIED
@@ -1579,33 +1628,33 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
 
             {/* Player Identity & Roles */}
             <div>
-              <div 
-                className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.25em] mb-1 leading-none" 
+              <div
+                className="text-[11px] font-bold text-slate-400 uppercase tracking-[0.25em] mb-1 leading-none"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 REGISTERED SQUAD PLAYER
               </div>
-              <h2 
-                className="text-4xl md:text-5xl lg:text-6xl font-black text-slate-950 uppercase tracking-tight leading-none mb-2.5" 
+              <h2
+                className="text-4xl md:text-5xl lg:text-6xl font-black text-slate-950 uppercase tracking-tight leading-none mb-2.5"
                 style={{ fontFamily: 'var(--font-broadcast)' }}
               >
                 {player.name}
               </h2>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <span 
-                  className="px-3 py-1 rounded-lg bg-slate-950 text-white text-xs font-black uppercase tracking-wider shadow-sm" 
+                <span
+                  className="px-3 py-1 rounded-lg bg-slate-950 text-white text-xs font-black uppercase tracking-wider shadow-sm"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {player.position || 'ST'}
                 </span>
-                <span 
-                  className="px-3 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 text-xs font-black uppercase tracking-wider shadow-sm" 
+                <span
+                  className="px-3 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 text-xs font-black uppercase tracking-wider shadow-sm"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {player.overallRating || 98} OVR
                 </span>
-                <span 
-                  className="px-3 py-1 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 text-xs font-extrabold uppercase tracking-wider" 
+                <span
+                  className="px-3 py-1 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 text-xs font-extrabold uppercase tracking-wider"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {player.category || 'FORWARD'}
@@ -1616,14 +1665,14 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
             {/* Transfer Valuation & Terms (Broadcast Hero Grid) */}
             <div className="grid grid-cols-2 gap-5 py-4 border-y border-slate-200/80">
               <div className="flex flex-col justify-start">
-                <div 
-                  className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-slate-400 mb-1 leading-none" 
+                <div
+                  className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-slate-400 mb-1 leading-none"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   FINAL TRANSFER VALUATION
                 </div>
-                <div 
-                  className="text-4xl md:text-5xl font-black text-slate-950 tracking-tight leading-none" 
+                <div
+                  className="text-4xl md:text-5xl font-black text-slate-950 tracking-tight leading-none"
                   style={{ fontFamily: 'var(--font-broadcast)' }}
                 >
                   {formatCurrency(finalPrice, tournament?.currency)}
@@ -1631,20 +1680,20 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
               </div>
 
               <div className="border-l border-slate-200/80 pl-6 flex flex-col justify-start">
-                <div 
-                  className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-slate-400 mb-1 leading-none" 
+                <div
+                  className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-slate-400 mb-1 leading-none"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   HEAD COACH
                 </div>
-                <div 
-                  className="text-xl md:text-2xl font-black text-slate-950 uppercase tracking-tight leading-tight" 
+                <div
+                  className="text-xl md:text-2xl font-black text-slate-950 uppercase tracking-tight leading-tight"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {winningTeam?.managerName || 'CLUB MANAGEMENT'}
                 </div>
-                <div 
-                  className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mt-1 leading-none" 
+                <div
+                  className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mt-1 leading-none"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {tournament?.season ? `SEASON ${tournament.season}` : '2026 CAMPAIGN'}
@@ -1655,8 +1704,8 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
             {/* AUTHENTIC AUTOGRAPH & RATIFICATION SEAL PAD */}
             <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/90 border border-slate-200/80 py-3 px-5 flex items-center justify-between gap-4 shadow-sm relative">
               <div className="flex-1 flex flex-col justify-center min-w-0">
-                <div 
-                  className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400 mb-1 flex items-center gap-1.5 leading-none" 
+                <div
+                  className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400 mb-1 flex items-center gap-1.5 leading-none"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
@@ -1667,8 +1716,8 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
                   <DynamicSignature playerName={player.name} />
                 </div>
 
-                <div 
-                  className="text-[11px] font-bold text-slate-500 tracking-wide mt-1 truncate leading-none" 
+                <div
+                  className="text-[11px] font-bold text-slate-500 tracking-wide mt-1 truncate leading-none"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   Ratified by <span className="font-black text-slate-900">{player.name}</span>
@@ -1680,14 +1729,14 @@ const SigningStage = ({ stage = 'SIGNING', player, winningTeam, finalPrice, tour
                 <div className="w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 via-yellow-300 to-amber-600 p-0.5 shadow-md flex items-center justify-center">
                   <div className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center p-1 border border-amber-300/60 text-center">
                     <Award className="w-4.5 h-4.5 text-amber-600" />
-                    <span 
-                      className="text-[7.5px] font-black tracking-widest text-amber-950 uppercase leading-none mt-0.5" 
+                    <span
+                      className="text-[7.5px] font-black tracking-widest text-amber-950 uppercase leading-none mt-0.5"
                       style={{ fontFamily: 'var(--font-display)' }}
                     >
                       OFFICIAL
                     </span>
-                    <span 
-                      className="text-[6.5px] font-extrabold tracking-wider text-slate-500 uppercase leading-none mt-0.5" 
+                    <span
+                      className="text-[6.5px] font-extrabold tracking-wider text-slate-500 uppercase leading-none mt-0.5"
                       style={{ fontFamily: 'var(--font-display)' }}
                     >
                       SEAL

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Upload, X } from 'lucide-react';
 import { ConfirmModal } from './ConfirmModal';
+import { compressImageFile } from '../../utils/imageCompressor';
 
 export const TeamLogoUploader = ({ logoUrl, onLogoChange }) => {
   const photoInputRef = useRef(null);
@@ -17,46 +18,13 @@ export const TeamLogoUploader = ({ logoUrl, onLogoChange }) => {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const MAX_SIZE = 200;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > height) {
-          if (width > MAX_SIZE) {
-            height *= MAX_SIZE / width;
-            width = MAX_SIZE;
-          }
-        } else {
-          if (height > MAX_SIZE) {
-            width *= MAX_SIZE / height;
-            height = MAX_SIZE;
-          }
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-
-        // Compress to WEBP at 80% quality
-        const compressedDataUrl = canvas.toDataURL('image/webp', 0.8);
-        onLogoChange(compressedDataUrl);
-      };
-      // If SVG, just use it directly to keep quality, but resizing can be tricky. Let's just handle it generally.
-      // Wait, if it's SVG, drawing to canvas might not work if no width/height on svg. 
-      // We will fallback to dataUrl if canvas fails, but typically it works.
-      img.onerror = () => {
-         // Fallback if image fails to load in canvas
-         onLogoChange(e.target.result);
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+    compressImageFile(file, 512, 0.92)
+      .then((compressedDataUrl) => onLogoChange(compressedDataUrl))
+      .catch(() => {
+        const reader = new FileReader();
+        reader.onload = (e) => onLogoChange(e.target.result);
+        reader.readAsDataURL(file);
+      });
   };
 
   const triggerPhotoSelect = () => {

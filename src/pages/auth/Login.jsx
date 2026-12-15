@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { SPLLogo } from '../../components/common/SPLLogo';
 import { Lock, Mail } from 'lucide-react';
@@ -17,7 +17,9 @@ const PitchLines = () => (
 
 export const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
+  const redirectTarget = location.state?.from?.pathname || '/admin';
   const [email, setEmail]       = useState('admin@example.com');
   const [password, setPassword] = useState('admin123');
   const [error, setError]       = useState('');
@@ -29,7 +31,7 @@ export const Login = () => {
     setLoading(true);
     try {
       await login(email, password);
-      navigate('/admin');
+      navigate(redirectTarget, { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {
@@ -80,7 +82,7 @@ export const Login = () => {
             fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 700,
             color: 'var(--spl-blue-light)', letterSpacing: '0.35em', marginBottom: 8,
           }}>
-            FOOTBALL · AUCTION PLATFORM
+            TOTAL SPORTS · AUCTION PLATFORM
           </div>
           <h1 style={{
             fontFamily: 'var(--font-broadcast)',
@@ -172,6 +174,20 @@ export const Login = () => {
             {loading ? 'SIGNING IN...' : 'SIGN IN'}
           </button>
         </form>
+
+        <div style={{ marginTop: 18, textAlign: 'center' }}>
+          <Link
+            to="/"
+            style={{
+              fontFamily: "'Poppins', var(--font-body), sans-serif",
+              fontSize: 12,
+              color: 'var(--text-secondary)',
+              textDecoration: 'none',
+            }}
+          >
+            ← Back to Software Overview
+          </Link>
+        </div>
 
 
       </div>

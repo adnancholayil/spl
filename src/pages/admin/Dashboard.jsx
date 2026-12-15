@@ -75,7 +75,7 @@ export const Dashboard = () => {
               }}
               className="text-white uppercase truncate drop-shadow-md mt-0.5"
             >
-              {tournament?.name || 'SUPER PREMIER LEAGUE 2026'}
+              {tournament?.name || 'TOTAL SPORTS 2026'}
             </h1>
           </div>
         </div>

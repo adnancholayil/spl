@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { formatCurrency } from '../../utils/currency';
 import { storageService } from '../../services/storageService';
+import { useTournament } from '../../context/TournamentContext';
 import { CardStudioTransformOverlay } from './CardStudioTransformOverlay';
 import { createRealisticPlayerPortrait } from '../../utils/fifaPlayerGenerator';
+import { useResolvedMedia } from '../../services/playerMediaCache.jsx';
 
 /**
  * Pro-Level EA FC 24 Ultimate Team Player Card Component
@@ -19,6 +21,7 @@ export const EFootballCard = ({
   highlight = false,
   disableShadow = false,
   disableBackdrop = false,
+  disableEffects = false,
   customThemeOverride = null,
   isStudio = false,
   selectedElement = null,
@@ -27,6 +30,9 @@ export const EFootballCard = ({
   onCommitHistory = null,
   centerVisual = false,
 }) => {
+  const tournCtx = useTournament();
+  const resolvedCutout = useResolvedMedia(player?.presentationPng);
+  const resolvedPhoto = useResolvedMedia(player?.photoUrl || player?.photo);
   const [customTheme, setCustomTheme] = useState(() => storageService.getCardTheme());
   const [gkCustomTheme, setGkCustomTheme] = useState(() => storageService.getGkCardTheme());
   const svgRef = useRef(null);
@@ -54,17 +60,23 @@ export const EFootballCard = ({
   const photoOffsetX = player.photoOffsetX !== undefined ? parseInt(player.photoOffsetX, 10) : 0;
   const photoOffsetY = player.photoOffsetY !== undefined ? parseInt(player.photoOffsetY, 10) : 0;
 
-  const heroImage = player.presentationPng || player.photoUrl || player.photo || (player.name ? createRealisticPlayerPortrait(player.name, player.position) : null);
+  const heroImage = resolvedCutout || resolvedPhoto || (player.name ? createRealisticPlayerPortrait(player.name, player.position) : null);
   const ovr = player.overallRating || player.rating || player.ovr || (player.stats ? Math.round(Object.values(player.stats).reduce((a,b)=>a+b,0)/Object.values(player.stats).length) : 98);
   const name = player.name || 'PLAYER';
   
   // Stats (Using fallbacks if not provided)
   const stats = player.stats || { pac: 97, sho: 95, pas: 98, dri: 98, def: 33, phy: 81 };
   
-  // Logos
+  // Logos (match card backside tournament logo unless an assigned club logo exists)
   const countryFlag = player.countryFlag || '/assets/flag.png';
-  const clubLogo = player.clubLogo || '/assets/logo.png';
-  const isDefaultLogo = !player.clubLogo || player.clubLogo === '/assets/logo.png';
+  const tournamentLogo =
+    tournCtx?.tournament?.logoUrl ||
+    (typeof window !== 'undefined' ? storageService.getTournament()?.logoUrl : '');
+  const hasRealClubLogo =
+    player.clubLogo &&
+    player.clubLogo !== '/assets/logo.png' &&
+    player.clubLogo !== '/favicon.svg';
+  const clubLogo = (hasRealClubLogo ? player.clubLogo : '') || tournamentLogo || '/favicon.svg';
 
   // Scale map
   const scaleMap = { pitch: 0.52, xs: 0.45, sm: 0.65, md: 0.85, lg: 1.1, xl: 1.35 };
@@ -115,7 +127,7 @@ export const EFootballCard = ({
   const rayColor1 = cfg.border2 || '#f59e0b';
   const rayColor2 = cfg.border1 || '#fbbf24';
   const fxIntensity = (cfg.fxIntensity ?? 100) / 100;
-  const effectsOn = cfg.enableEffects !== false;
+  const effectsOn = !disableEffects && cfg.enableEffects !== false;
 
   // Granular Sheen & Glint Animation Parameters (Speed, Size, Opacity, Lag)
   const sheenSpeed = cfg.fxSheenSpeed !== undefined ? Number(cfg.fxSheenSpeed) : 3.5;
@@ -178,7 +190,7 @@ export const EFootballCard = ({
       style={{
         width: cardWidth,
         height: cardHeight,
-        filter: disableShadow ? 'none' : 'drop-shadow(0 10px 15px rgba(0, 0, 0, 0.7)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5))',
+        filter: disableShadow ? 'none' : 'drop-shadow(0 10px 18px rgba(0, 0, 0, 0.34)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.2))',
       }}
     >
       {/* ── REAL CARD VISUAL EFFECTS (Backdrop rays, particles & pulse) ── */}
@@ -418,7 +430,7 @@ export const EFootballCard = ({
             <stop offset={`${Math.min((cfg.layoutImageFadeY ?? 55) + 30, 100)}%`} stopColor="#ffffff" stopOpacity="0" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
-          <mask id={`photo-mask-${idSuffix}`}>
+          <mask id={`photo-mask-${idSuffix}`} maskUnits="userSpaceOnUse" x="-100" y="-150" width="520" height="650">
             <rect 
               x={cfg.layoutImageX ?? 0} 
               y={cfg.layoutImageY ?? -10} 
@@ -468,29 +480,33 @@ export const EFootballCard = ({
           <g transform={`translate(${cfg.layoutImageX ?? 0}, ${cfg.layoutImageY ?? -10})`}>
             {/* Per-Player Image Alignment & Scale + Visual Effects */}
             <g
-              className={`
-                ${effectsOn && cfg.fxPlayerParallax !== false ? 'spl-player-parallax' : ''}
-                ${effectsOn && cfg.fxPlayerGlow !== false ? 'spl-player-rim-glow' : ''}
-                ${effectsOn && cfg.fxPlayerHolo ? 'spl-player-holo' : ''}
-              `.trim()}
-              style={{ '--player-glow-color': cfg.border2 || '#f59e0b' }}
               transform={`translate(${(cfg.layoutImageW ?? 320) / 2}, ${(cfg.layoutImageH ?? 320) / 2}) scale(${photoScale}) translate(-${(cfg.layoutImageW ?? 320) / 2}, -${(cfg.layoutImageH ?? 320) / 2}) translate(${photoOffsetX}, ${photoOffsetY})`}
             >
-              {heroImage ? (
-                <image
-                  href={heroImage}
-                  x="0"
-                  y="0"
-                  width={cfg.layoutImageW ?? 320}
-                  height={cfg.layoutImageH ?? 320}
-                  preserveAspectRatio="xMidYMin slice"
-                />
-              ) : (
-                <g opacity="0.3">
-                  <circle cx={(cfg.layoutImageW ?? 320) / 2} cy={(cfg.layoutImageH ?? 320) / 2} r={(cfg.layoutImageW ?? 320) * 0.2} fill={cfg.textDark} />
-                  <path d={`M${(cfg.layoutImageW ?? 320) * 0.2} ${(cfg.layoutImageH ?? 320) * 0.9} Q ${(cfg.layoutImageW ?? 320) / 2} ${(cfg.layoutImageH ?? 320) * 0.4} ${(cfg.layoutImageW ?? 320) * 0.8} ${(cfg.layoutImageH ?? 320) * 0.9} Z`} fill={cfg.textDark} />
-                </g>
-              )}
+              <g
+                className={`
+                  ${effectsOn && cfg.fxPlayerParallax !== false ? 'spl-player-parallax' : ''}
+                  ${effectsOn && cfg.fxPlayerGlow !== false ? 'spl-player-rim-glow' : ''}
+                  ${effectsOn && cfg.fxPlayerHolo ? 'spl-player-holo' : ''}
+                `.trim()}
+                style={{ '--player-glow-color': cfg.border2 || '#f59e0b', transformBox: 'fill-box' }}
+              >
+                {heroImage ? (
+                  <image
+                    href={heroImage}
+                    x="0"
+                    y="0"
+                    width={cfg.layoutImageW ?? 320}
+                    height={cfg.layoutImageH ?? 320}
+                    preserveAspectRatio="xMidYMin slice"
+                    style={{ imageRendering: 'auto' }}
+                  />
+                ) : (
+                  <g opacity="0.3">
+                    <circle cx={(cfg.layoutImageW ?? 320) / 2} cy={(cfg.layoutImageH ?? 320) / 2} r={(cfg.layoutImageW ?? 320) * 0.2} fill={cfg.textDark} />
+                    <path d={`M${(cfg.layoutImageW ?? 320) * 0.2} ${(cfg.layoutImageH ?? 320) * 0.9} Q ${(cfg.layoutImageW ?? 320) / 2} ${(cfg.layoutImageH ?? 320) * 0.4} ${(cfg.layoutImageW ?? 320) * 0.8} ${(cfg.layoutImageH ?? 320) * 0.9} Z`} fill={cfg.textDark} />
+                  </g>
+                )}
+              </g>
             </g>
           </g>
         </g>
@@ -594,37 +610,28 @@ export const EFootballCard = ({
 
                 return (
                   <g>
-                    <image 
-                      href={countryFlag} 
-                      x={logosX - (flagW / 2)} 
-                      y={logosStartY} 
-                      width={flagW} 
-                      height={flagH} 
-                      preserveAspectRatio="xMidYMid meet" 
-                    />
-                    <image 
-                      href={clubLogo} 
-                      x={logosX - (clubSize / 2)} 
-                      y={clubLogoY} 
-                      width={clubSize} 
-                      height={clubSize} 
-                      preserveAspectRatio="xMidYMid meet" 
-                      style={{ filter: isDefaultLogo ? 'drop-shadow(0px 1px 1px rgba(0,0,0,0.5))' : 'none' }} 
-                    />
-                    {isDefaultLogo && (
-                      <text 
-                        x={logosX} 
-                        y={clubLogoY + (clubSize * 0.6)} 
-                        fontFamily="var(--font-display), 'Arial Black', sans-serif" 
-                        fontSize={Math.max(4, clubSize * 0.23)} 
-                        fontWeight="900" 
-                        fill="#ffffff" 
-                        textAnchor="middle" 
-                        style={{ letterSpacing: '0.5px', filter: 'drop-shadow(0px 1px 2px rgba(0,0,0,0.8))' }}
-                      >
-                        SPL
-                      </text>
-                    )}
+                    <g transform={`translate(${logosX - (flagW / 2)}, ${logosStartY}) scale(0.25)`}>
+                      <image 
+                        href={countryFlag} 
+                        x="0" 
+                        y="0" 
+                        width={flagW * 4} 
+                        height={flagH * 4} 
+                        preserveAspectRatio="xMidYMid meet" 
+                        style={{ imageRendering: 'high-quality' }}
+                      />
+                    </g>
+                    <g transform={`translate(${logosX - (clubSize / 2)}, ${clubLogoY}) scale(0.25)`}>
+                      <image 
+                        href={clubLogo} 
+                        x="0" 
+                        y="0" 
+                        width={clubSize * 4} 
+                        height={clubSize * 4} 
+                        preserveAspectRatio="xMidYMid meet" 
+                        style={{ imageRendering: 'high-quality' }} 
+                      />
+                    </g>
                   </g>
                 );
               })()}

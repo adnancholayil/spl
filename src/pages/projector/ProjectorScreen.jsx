@@ -14,6 +14,109 @@ import { getRandomStadiumImage } from '../../components/projector/StadiumBackgro
 import { mediaStorage } from '../../services/mediaStorage';
 import { broadcastBus } from '../../utils/broadcastChannel';
 import { ErrorBoundary } from '../../components/common/ErrorBoundary';
+import { parseExternalMediaUrl } from '../../utils/mediaUrl';
+
+const useProjectorMediaSource = (storageKey, isCustom, externalUrl, mediaType, mediaName) => {
+  const [resolvedUrl, setResolvedUrl] = useState(null);
+
+  useEffect(() => {
+    let activeObjectUrl = null;
+    let isCancelled = false;
+
+    const resolveMedia = async () => {
+      if (externalUrl && !isCustom) {
+        if (!isCancelled) setResolvedUrl(externalUrl);
+        return;
+      }
+
+      if (isCustom) {
+        try {
+          const blob = await mediaStorage.getMedia(storageKey);
+          if (blob && !isCancelled) {
+            activeObjectUrl = URL.createObjectURL(blob);
+            setResolvedUrl(activeObjectUrl);
+            return;
+          }
+        } catch (e) {
+          console.warn(`Failed to load ${storageKey} blob from IndexedDB:`, e);
+        }
+      }
+
+      if (!isCancelled) setResolvedUrl(null);
+    };
+
+    resolveMedia();
+
+    return () => {
+      isCancelled = true;
+      if (activeObjectUrl) {
+        URL.revokeObjectURL(activeObjectUrl);
+      }
+    };
+  }, [storageKey, isCustom, externalUrl, mediaType, mediaName]);
+
+  return resolvedUrl;
+};
+
+const FullscreenMediaLayer = ({ url, type, fit = 'cover', zClass = 'z-0', interactive = false }) => {
+  if (!url || type === 'none') return null;
+
+  const isLocalMedia = url.startsWith('blob:') || url.startsWith('data:');
+  const resolved = isLocalMedia
+    ? { mediaType: type, embedUrl: url }
+    : parseExternalMediaUrl(url, type);
+  const effectiveType = resolved.mediaType;
+  const effectiveUrl = resolved.embedUrl || url;
+  const isEmbed = effectiveType === 'youtube' || effectiveType === 'vimeo';
+
+  return (
+    <div className={`absolute inset-0 w-full h-full overflow-hidden ${interactive && isEmbed ? 'pointer-events-auto' : 'pointer-events-none'} ${zClass}`}>
+      {effectiveType === 'video' ? (
+        <video
+          key={effectiveUrl}
+          src={effectiveUrl}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="w-full h-full"
+          style={{ objectFit: fit }}
+        />
+      ) : isEmbed ? (
+        <iframe
+          key={effectiveUrl}
+          src={effectiveUrl}
+          title="Projector Screen Media"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+          className="border-0"
+          style={
+            fit === 'contain'
+              ? { width: '100%', height: '100%', border: 0 }
+              : {
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: 'max(100vw, 177.78vh)',
+                  height: 'max(100vh, 56.25vw)',
+                  border: 0
+                }
+          }
+        />
+      ) : (
+        <img
+          key={effectiveUrl}
+          src={effectiveUrl}
+          alt="Projector Screen Media"
+          className="w-full h-full"
+          style={{ objectFit: fit }}
+        />
+      )}
+    </div>
+  );
+};
 
 const ProjectorScreenInner = () => {
   const { tournament, teams, players } = useTournament();
@@ -22,7 +125,6 @@ const ProjectorScreenInner = () => {
 
   const [projectorSettings, setProjectorSettings] = useState(() => storageService.getProjectorSettings());
   const [squadFormat, setSquadFormat] = useState(() => storageService.getSquadFormat());
-  const [homeMediaBlobUrl, setHomeMediaBlobUrl] = useState(null);
   const [soldFilterClub, setSoldFilterClub] = useState('ALL');
   const [soldSortBy, setSoldSortBy] = useState('PRICE_DESC');
 
@@ -49,47 +151,21 @@ const ProjectorScreenInner = () => {
     };
   }, []);
 
-  // Load custom full-screen video/image media for home page
-  useEffect(() => {
-    let activeUrl = null;
-    let isCancelled = false;
-
-    const loadHomeMedia = async () => {
-      if (projectorSettings?.homeMediaUrl && !projectorSettings?.homeMediaCustom) {
-        if (!isCancelled) setHomeMediaBlobUrl(projectorSettings.homeMediaUrl);
-        return;
-      }
-
-      if (projectorSettings?.homeMediaCustom) {
-        try {
-          const blob = await mediaStorage.getMedia('home_main_media');
-          if (blob && !isCancelled) {
-            activeUrl = URL.createObjectURL(blob);
-            setHomeMediaBlobUrl(activeUrl);
-            return;
-          }
-        } catch (e) {
-          console.warn('Failed to load media blob from IndexedDB:', e);
-        }
-      }
-
-      if (!isCancelled) setHomeMediaBlobUrl(null);
-    };
-
-    loadHomeMedia();
-
-    return () => {
-      isCancelled = true;
-      if (activeUrl) {
-        URL.revokeObjectURL(activeUrl);
-      }
-    };
-  }, [
-    projectorSettings?.homeMediaUrl,
+  const homeMediaBlobUrl = useProjectorMediaSource(
+    'home_main_media',
     projectorSettings?.homeMediaCustom,
+    projectorSettings?.homeMediaUrl,
     projectorSettings?.homeMediaType,
     projectorSettings?.homeMediaName
-  ]);
+  );
+
+  const screenSaverBlobUrl = useProjectorMediaSource(
+    'screensaver_media',
+    projectorSettings?.screenSaverMediaCustom,
+    projectorSettings?.screenSaverMediaUrl,
+    projectorSettings?.screenSaverMediaType,
+    projectorSettings?.screenSaverMediaName
+  );
 
   const activePlayer = players?.find(p => p.id === auctionState?.currentPlayerId);
   const leadingTeam  = teams?.find(t => t.id === auctionState?.leadingTeamId);
@@ -188,11 +264,27 @@ const ProjectorScreenInner = () => {
     return '#0ea5e9'; // Default for INTRO and IDLE
   };
 
+  const isScreenSaver = mode === 'SCREENSAVER';
+  const hasDedicatedSaver = Boolean(
+    (projectorSettings?.screenSaverMediaCustom || projectorSettings?.screenSaverMediaUrl) &&
+    screenSaverBlobUrl
+  );
+  const activeSaverUrl = hasDedicatedSaver ? screenSaverBlobUrl : homeMediaBlobUrl;
+  const activeSaverType = hasDedicatedSaver
+    ? projectorSettings?.screenSaverMediaType
+    : projectorSettings?.homeMediaType;
+  const activeSaverFit = hasDedicatedSaver
+    ? (projectorSettings?.screenSaverMediaFit || 'cover')
+    : (projectorSettings?.homeMediaFit || 'cover');
+
   return (
     <div
       className="projector-screen select-none relative"
       style={{ 
-        backgroundImage: bgImage ? `${themeBg}, url('${bgImage}')` : themeBg,
+        backgroundColor: isScreenSaver ? '#000000' : undefined,
+        backgroundImage: isScreenSaver
+          ? 'none'
+          : (bgImage ? `${themeBg}, url('${bgImage}')` : themeBg),
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
@@ -213,33 +305,29 @@ const ProjectorScreenInner = () => {
         {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
       </button>
 
+      {/* FULL SCREEN SAVER (PURE VIDEO / PHOTO / INTERNET LINK WITH ZERO OVERLAYS) */}
+      {isScreenSaver && (
+        <FullscreenMediaLayer
+          url={activeSaverUrl}
+          type={activeSaverType}
+          fit={activeSaverFit}
+          zClass="z-20"
+          interactive={true}
+        />
+      )}
+
       {/* FULL SCREEN HOME MEDIA (IMAGE OR VIDEO) */}
-      {(mode === 'HOME' || (mode === 'AUTO' && stage === 'IDLE')) && homeMediaBlobUrl && (
-        <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
-          {projectorSettings?.homeMediaType === 'video' ? (
-            <video
-              key={homeMediaBlobUrl}
-              src={homeMediaBlobUrl}
-              autoPlay
-              loop
-              muted
-              playsInline
-              className="w-full h-full"
-              style={{ objectFit: projectorSettings?.homeMediaFit || 'cover' }}
-            />
-          ) : (
-            <img
-              key={homeMediaBlobUrl}
-              src={homeMediaBlobUrl}
-              alt="Home Screen Background"
-              className="w-full h-full"
-              style={{ objectFit: projectorSettings?.homeMediaFit || 'cover' }}
-            />
-          )}
-        </div>
+      {!isScreenSaver && (mode === 'HOME' || (mode === 'AUTO' && stage === 'IDLE')) && (
+        <FullscreenMediaLayer
+          url={homeMediaBlobUrl}
+          type={projectorSettings?.homeMediaType}
+          fit={projectorSettings?.homeMediaFit || 'cover'}
+          zClass="z-0"
+        />
       )}
 
       {/* RENDER CONTENT BASED ON MODE */}
+      {!isScreenSaver && (
       <div className="flex-1 w-full h-full relative overflow-hidden z-10">
         {mode === 'AUTO' && (
           <div className="w-full h-full absolute inset-0">
@@ -312,7 +400,7 @@ const ProjectorScreenInner = () => {
                   }}
                   className="uppercase mb-1"
                 >
-                  {tournament?.name || 'SUPER PREMIER LEAGUE 2026'}
+                  {tournament?.name || 'TOTAL SPORTS 2026'}
                 </div>
                 <h1
                   style={{
@@ -673,8 +761,10 @@ const ProjectorScreenInner = () => {
                               className="mt-2 w-full flex items-center justify-between px-2.5 py-1.5 rounded-[6px] shadow-[0_6px_18px_rgba(0,0,0,0.7)]"
                               style={{
                                 background: 'linear-gradient(180deg, rgba(16, 21, 35, 0.96) 0%, rgba(8, 11, 20, 0.98) 100%)',
-                                border: '1px solid rgba(250, 204, 21, 0.35)',
                                 borderTop: `2px solid ${teamColor}`,
+                                borderRight: '1px solid rgba(250, 204, 21, 0.35)',
+                                borderBottom: '1px solid rgba(250, 204, 21, 0.35)',
+                                borderLeft: '1px solid rgba(250, 204, 21, 0.35)',
                                 boxShadow: `0 4px 16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 12px ${teamColor}25`
                               }}
                             >
@@ -746,9 +836,10 @@ const ProjectorScreenInner = () => {
           </div>
         )}
       </div>
+      )}
 
-      {/* BOTTOM TICKER BANNER (HIDE IN IDLE, INTRO STAGE & HOME MODE FOR PURE CLEAN MINIMAL LOOK, POSITIONED ABSOLUTE TO PREVENT DISPLACING VERTICAL CENTER) */}
-      {projectorSettings.showLiveTicker && stage !== 'IDLE' && stage !== 'INTRO' && mode !== 'HOME' && (
+      {/* BOTTOM TICKER BANNER (HIDE IN IDLE, INTRO STAGE, HOME & SCREENSAVER FOR PURE CLEAN LOOK) */}
+      {projectorSettings.showLiveTicker && stage !== 'IDLE' && stage !== 'INTRO' && mode !== 'HOME' && !isScreenSaver && (
         <div style={{
           position: 'absolute',
           bottom: 0,
@@ -777,7 +868,7 @@ const ProjectorScreenInner = () => {
             color: '#fff', letterSpacing: '0.05em'
           }}>
             <marquee scrollamount="6">
-              {projectorSettings.customTickerText || `${tournament?.name || 'SUPER PREMIER LEAGUE 2026'} • OFFICIAL PLAYER AUCTION`}
+              {projectorSettings.customTickerText || `${tournament?.name || 'TOTAL SPORTS 2026'} • OFFICIAL PLAYER AUCTION`}
             </marquee>
           </div>
 

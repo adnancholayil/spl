@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { TournamentProvider } from './context/TournamentContext';
 import { AuctionProvider } from './context/AuctionContext';
@@ -21,8 +21,9 @@ import { ProjectorScreen } from './pages/projector/ProjectorScreen';
 // Protected Route Guard
 const ProtectedRoute = ({ children }) => {
   const { currentUser, loading } = useAuth();
+  const location = useLocation();
   if (loading) return null;
-  if (!currentUser) return <Navigate to="/login" replace />;
+  if (!currentUser) return <Navigate to="/login" state={{ from: location }} replace />;
   return children;
 };
 
@@ -34,8 +35,10 @@ export function App() {
           <Router>
             <Routes>
               {/* Public Routes */}
+              <Route path="/" element={<Navigate to="/admin" replace />} />
               <Route path="/login" element={<Login />} />
               <Route path="/projector" element={<ProjectorScreen />} />
+              <Route path="/dashboard" element={<Navigate to="/admin" replace />} />
 
               {/* Protected Admin Routes */}
               <Route

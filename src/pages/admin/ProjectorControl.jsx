@@ -10,6 +10,7 @@ import {
   Video, Upload, Trash2, Award, Plus, X
 } from 'lucide-react';
 import { mediaStorage } from '../../services/mediaStorage';
+import { parseExternalMediaUrl } from '../../utils/mediaUrl';
 
 const optimizeSponsorCardImage = (file) => {
   return new Promise((resolve) => {
@@ -89,6 +90,9 @@ export const ProjectorControl = () => {
   const [flashSaved, setFlashSaved] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [mediaUrlInput, setMediaUrlInput] = useState('');
+  const [isUploadingSaver, setIsUploadingSaver] = useState(false);
+  const [saverUrlInput, setSaverUrlInput] = useState('');
+  const [saverUrlType, setSaverUrlType] = useState('auto');
 
   // Sponsor state
   const [sponsorNameInput, setSponsorNameInput] = useState('');
@@ -163,22 +167,75 @@ export const ProjectorControl = () => {
   };
 
   const handleApplyMediaUrl = () => {
-    const url = mediaUrlInput.trim();
-    if (!url) return;
-
-    const isVideo = /\.(mp4|webm|mov|ogg)($|\?)/i.test(url);
-    const mediaType = isVideo ? 'video' : 'image';
+    const parsed = parseExternalMediaUrl(mediaUrlInput);
+    if (!parsed.url) return;
 
     updateSettings({
       homeMediaCustom: false,
-      homeMediaName: url.split('/').pop() || 'External Media',
-      homeMediaType: mediaType,
-      homeMediaUrl: url,
+      homeMediaName: parsed.name,
+      homeMediaType: parsed.mediaType,
+      homeMediaUrl: parsed.embedUrl,
       homeMediaFullScreen: true,
       homeMediaFit: 'cover',
       showLogoOnHomeMedia: true
     });
     setMediaUrlInput('');
+  };
+
+  const handleSaverFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setIsUploadingSaver(true);
+      const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov|ogg|m4v)$/i.test(file.name);
+      const mediaType = isVideo ? 'video' : 'image';
+
+      await mediaStorage.saveMedia('screensaver_media', file);
+
+      updateSettings({
+        mode: 'SCREENSAVER',
+        screenSaverMediaCustom: true,
+        screenSaverMediaName: file.name,
+        screenSaverMediaType: mediaType,
+        screenSaverMediaUrl: '',
+        screenSaverMediaFit: settings.screenSaverMediaFit || 'cover'
+      });
+    } catch (err) {
+      console.error('Failed to upload screen saver media:', err);
+      alert('Failed to upload screen saver media. Please try another file.');
+    } finally {
+      setIsUploadingSaver(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleApplySaverUrl = () => {
+    const parsed = parseExternalMediaUrl(saverUrlInput, saverUrlType);
+    if (!parsed.url) return;
+
+    updateSettings({
+      mode: 'SCREENSAVER',
+      screenSaverMediaCustom: false,
+      screenSaverMediaName: parsed.name,
+      screenSaverMediaType: parsed.mediaType,
+      screenSaverMediaUrl: parsed.embedUrl,
+      screenSaverMediaFit: settings.screenSaverMediaFit || 'cover'
+    });
+    setSaverUrlInput('');
+  };
+
+  const handleRemoveSaverMedia = async () => {
+    try {
+      await mediaStorage.deleteMedia('screensaver_media');
+    } catch (_) {}
+
+    updateSettings({
+      screenSaverMediaCustom: false,
+      screenSaverMediaName: '',
+      screenSaverMediaType: 'none',
+      screenSaverMediaUrl: ''
+    });
   };
 
   const handleRemoveHomeMedia = async () => {
@@ -270,7 +327,7 @@ export const ProjectorControl = () => {
       showBasePrice: true,
       showSoldBadge: true,
       showTeamLogos: true,
-      customTickerText: 'SUPER PREMIER LEAGUE 2026 • OFFICIAL PLAYER AUCTION & SQUAD DRAFT',
+      customTickerText: 'TOTAL SPORTS 2026 • OFFICIAL PLAYER AUCTION & SQUAD DRAFT',
       selectedTeamId: teams[0]?.id || '',
       screenTheme: 'DEFAULT',
       showSponsors: false,
@@ -345,21 +402,30 @@ export const ProjectorControl = () => {
                 { id: 'SOLD_SHOWCASE', label: '🌟 Sold Gallery' },
                 { id: 'UNSOLD_SHOWCASE', label: '📋 Unsold Pool' },
                 { id: 'HOME', label: '🏠 Home Screen' },
+                { id: 'SCREENSAVER', label: '🖥️ Screen Saver (Pure Video / Photo / Link — No Overlays)', spanFull: true },
               ].map(m => {
                 const isActive = settings.mode === m.id;
+                const isSaver = m.id === 'SCREENSAVER';
                 return (
                   <button
                     key={m.id}
                     onClick={() => updateSettings({ mode: m.id })}
+                    className={m.spanFull ? 'col-span-2 sm:col-span-3' : ''}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                       padding: '7px 8px', borderRadius: 6, textAlign: 'center',
-                      border: isActive ? '1px solid var(--spl-blue)' : '1px solid var(--border-subtle)',
-                      background: isActive ? 'rgba(26,86,219,0.22)' : 'var(--spl-elevated)',
+                      border: isActive
+                        ? `1px solid ${isSaver ? '#F59E0B' : 'var(--spl-blue)'}`
+                        : '1px solid var(--border-subtle)',
+                      background: isActive
+                        ? (isSaver ? 'rgba(245,158,11,0.18)' : 'rgba(26,86,219,0.22)')
+                        : 'var(--spl-elevated)',
                       color: isActive ? '#fff' : 'var(--text-secondary)',
                       cursor: 'pointer', transition: 'all 0.15s ease',
                       fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: isActive ? 800 : 600,
-                      boxShadow: isActive ? '0 0 10px rgba(26,86,219,0.3)' : 'none'
+                      boxShadow: isActive
+                        ? `0 0 10px ${isSaver ? 'rgba(245,158,11,0.28)' : 'rgba(26,86,219,0.3)'}`
+                        : 'none'
                     }}
                   >
                     {m.label}
@@ -367,6 +433,123 @@ export const ProjectorControl = () => {
                 );
               })}
             </div>
+
+            {/* SCREEN SAVER MEDIA PANEL (When SCREENSAVER mode is selected) */}
+            {settings.mode === 'SCREENSAVER' && (
+              <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, gap: 6, flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: '#FBBF24', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                    Screen Saver Media (Plays Fullscreen With Zero Overlays)
+                  </div>
+                  {(settings.screenSaverMediaCustom || settings.screenSaverMediaUrl) && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 4, background: 'rgba(34,197,94,0.15)', color: '#22C55E', border: '1px solid rgba(34,197,94,0.3)', textTransform: 'uppercase' }}>
+                        ✓ {settings.screenSaverMediaType} ACTIVE
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleRemoveSaverMedia}
+                        style={{ padding: '2px 6px', borderRadius: 4, background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#F87171', fontSize: 10, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3 }}
+                      >
+                        <Trash2 size={10} /> Clear
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                  <label
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 6,
+                      padding: '6px 10px', borderRadius: 6, border: '1px solid rgba(245,158,11,0.35)',
+                      background: isUploadingSaver ? 'rgba(245,158,11,0.15)' : 'var(--spl-elevated)',
+                      cursor: isUploadingSaver ? 'wait' : 'pointer', fontSize: 11, fontWeight: 700, color: '#fff',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*,video/*"
+                      onChange={handleSaverFileUpload}
+                      disabled={isUploadingSaver}
+                      style={{ display: 'none' }}
+                    />
+                    {isUploadingSaver ? <RefreshCw size={12} className="animate-spin" /> : <Upload size={12} color="#F59E0B" />}
+                    {isUploadingSaver ? 'Saving...' : 'Upload Video / Photo'}
+                  </label>
+
+                  <input
+                    type="text"
+                    placeholder="Paste video, photo or YouTube link (https://...)"
+                    value={saverUrlInput}
+                    onChange={e => setSaverUrlInput(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') handleApplySaverUrl(); }}
+                    style={{
+                      flex: '1 1 180px', minWidth: 160, padding: '6px 10px', borderRadius: 6,
+                      background: 'var(--spl-elevated)', border: '1px solid var(--border-subtle)',
+                      color: '#fff', fontSize: 11, outline: 'none'
+                    }}
+                  />
+
+                  <select
+                    value={saverUrlType}
+                    onChange={e => setSaverUrlType(e.target.value)}
+                    style={{
+                      padding: '6px 8px', borderRadius: 6, background: 'var(--spl-elevated)',
+                      border: '1px solid var(--border-subtle)', color: '#fff', fontSize: 11, fontWeight: 700
+                    }}
+                  >
+                    <option value="auto">Auto Detect</option>
+                    <option value="video">Video URL</option>
+                    <option value="image">Photo URL</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={handleApplySaverUrl}
+                    style={{
+                      padding: '6px 12px', borderRadius: 6, background: '#F59E0B',
+                      color: '#000', fontSize: 11, fontWeight: 800, cursor: 'pointer', border: 'none',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    Set Link
+                  </button>
+
+                  <select
+                    value={settings.screenSaverMediaFit || 'cover'}
+                    onChange={e => updateSettings({ screenSaverMediaFit: e.target.value })}
+                    style={{
+                      padding: '6px 8px', borderRadius: 6, background: 'var(--spl-elevated)',
+                      border: '1px solid var(--border-subtle)', color: '#fff', fontSize: 11, fontWeight: 700
+                    }}
+                  >
+                    <option value="cover">Fill Screen (Cover)</option>
+                    <option value="contain">Fit Whole (Contain)</option>
+                  </select>
+                </div>
+
+                <div style={{ marginTop: 6, fontSize: 10, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
+                  {(settings.screenSaverMediaCustom || settings.screenSaverMediaUrl) ? (
+                    <>
+                      <span style={{ color: '#fff', fontWeight: 600 }}>Playing:</span>
+                      <span style={{ color: '#FBBF24', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {settings.screenSaverMediaName || settings.screenSaverMediaUrl}
+                      </span>
+                    </>
+                  ) : (settings.homeMediaCustom || settings.homeMediaUrl) ? (
+                    <span>
+                      Using Home Screen Media fallback:{' '}
+                      <strong style={{ color: 'var(--spl-blue-light)' }}>
+                        {settings.homeMediaName || settings.homeMediaUrl}
+                      </strong>
+                    </span>
+                  ) : (
+                    <span>Upload a video/photo or paste any image/video/YouTube URL above (or in Section 2).</span>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* SQUAD SELECTOR (Only if SQUAD_SHOWCASE active) */}
             {settings.mode === 'SQUAD_SHOWCASE' && (
@@ -436,9 +619,10 @@ export const ProjectorControl = () => {
 
               <input
                 type="text"
-                placeholder="Or paste media URL (https://...)"
+                placeholder="Or paste image, video or YouTube URL (https://...)"
                 value={mediaUrlInput}
                 onChange={e => setMediaUrlInput(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') handleApplyMediaUrl(); }}
                 style={{
                   width: '100%', padding: '6px 10px', borderRadius: 6,
                   background: 'var(--spl-elevated)', border: '1px solid var(--border-subtle)',
@@ -763,7 +947,7 @@ export const ProjectorControl = () => {
 
               <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                 {[
-                  'SPL 2026 • LIVE AUCTION',
+                  'TOTAL SPORTS 2026 • LIVE AUCTION',
                   'MATCH DAY DRAFT • SQUADS READY',
                   'FINAL ROUND BIDS UNDERWAY',
                 ].map((preset, idx) => (

@@ -48,7 +48,7 @@ export const AdminLayout = () => {
 
           <div className="min-w-0">
             <div className="text-xs font-bold text-white uppercase truncate tracking-wide" style={{ fontFamily: 'var(--font-display)' }}>
-              {tournament?.name || 'SUPER PREMIER LEAGUE'}
+              {tournament?.name || 'TOTAL SPORTS'}
             </div>
             <div className="flex items-center gap-1.5 leading-none">
               <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-led-pulse" />
@@ -95,7 +95,7 @@ export const AdminLayout = () => {
               <SPLLogo size={34} customLogo={tournament?.logoUrl} />
               <div className="min-w-0">
                 <div className="text-sm font-bold text-white uppercase truncate tracking-wide" style={{ fontFamily: 'var(--font-display)' }}>
-                  {tournament?.name || 'SUPER PREMIER LEAGUE'}
+                  {tournament?.name || 'TOTAL SPORTS'}
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-led-pulse shrink-0" />
@@ -200,9 +200,9 @@ export const AdminLayout = () => {
                 <div
                   className="text-base font-bold truncate text-white"
                   style={{ fontFamily: 'var(--font-display)', letterSpacing: '0.04em' }}
-                  title={tournament?.name || 'SUPER PREMIER LEAGUE'}
+                  title={tournament?.name || 'TOTAL SPORTS'}
                 >
-                  {tournament?.name || 'SUPER PREMIER LEAGUE'}
+                  {tournament?.name || 'TOTAL SPORTS'}
                 </div>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span className="w-2 h-2 rounded-full bg-green-400 animate-led-pulse shrink-0" />

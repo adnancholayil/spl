@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Upload, X, User, Camera } from 'lucide-react';
 import { ConfirmModal } from './ConfirmModal';
+import { compressImageFile } from '../../utils/imageCompressor';
 
 export const ManagerPhotoUploader = ({ managerPhotoUrl, onPhotoChange, managerName = '' }) => {
   const fileInputRef = useRef(null);
@@ -17,44 +18,13 @@ export const ManagerPhotoUploader = ({ managerPhotoUrl, onPhotoChange, managerNa
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const MAX_SIZE = 300;
-        let width = img.width;
-        let height = img.height;
-
-        if (width > height) {
-          if (width > MAX_SIZE) {
-            height *= MAX_SIZE / width;
-            width = MAX_SIZE;
-          }
-        } else {
-          if (height > MAX_SIZE) {
-            width *= MAX_SIZE / height;
-            height = MAX_SIZE;
-          }
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-
-        // Compress to WEBP at 85% quality
-        const compressedDataUrl = canvas.toDataURL('image/webp', 0.85);
-        onPhotoChange(compressedDataUrl);
-      };
-
-      img.onerror = () => {
-        onPhotoChange(e.target.result);
-      };
-
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+    compressImageFile(file, 600, 0.90)
+      .then((compressedDataUrl) => onPhotoChange(compressedDataUrl))
+      .catch(() => {
+        const reader = new FileReader();
+        reader.onload = (e) => onPhotoChange(e.target.result);
+        reader.readAsDataURL(file);
+      });
   };
 
   const triggerSelect = () => {

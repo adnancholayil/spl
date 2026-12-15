@@ -1,6 +1,8 @@
 // Offline Persistence Engine — SPL Auction Platform
 import { createRealisticPlayerPortrait, createTeamLogoSvg } from '../utils/fifaPlayerGenerator';
 import { broadcastBus } from '../utils/broadcastChannel';
+import { buildCustomRosterPlayers } from '../utils/rosterSeed';
+import { savePlayerMediaDataUrl } from './playerMediaCache.jsx';
 
 const KEYS = {
   TOURNAMENT:       'spl_active_tournament',
@@ -15,6 +17,7 @@ const KEYS = {
   GK_CARD_THEME:    'spl_gk_card_theme',
   DATA_CLEARED:     'spl_user_cleared_data',
   DEMO_WIPED:       'spl_demo_cleared_wipe_v2',
+  CUSTOM_ROSTER_SEED: 'spl_custom_roster_seeded_2026_12_13_v1',
   AUDIO_MUTED:      'spl_audio_muted'
 };
 
@@ -27,7 +30,7 @@ const DEFAULT_PROJECTOR_SETTINGS = {
   showBasePrice: true,
   showSoldBadge: true,
   showTeamLogos: true,
-  customTickerText: 'SUPER PREMIER LEAGUE 2026 • OFFICIAL PLAYER AUCTION & SQUAD DRAFT',
+  customTickerText: 'TOTAL SPORTS 2026 • OFFICIAL PLAYER AUCTION & SQUAD DRAFT',
   selectedTeamId: '',
   screenTheme: 'DEFAULT',
   bgImage: '',
@@ -48,7 +51,7 @@ const DEFAULT_PROJECTOR_SETTINGS = {
   homeMediaFullScreen: true,
   homeMediaFit: 'cover', // 'cover' | 'contain'
   showLogoOnHomeMedia: true,
-  logoBackgroundBadge: true,
+  logoBackgroundBadge: false,
   showSponsors: false,
   showSponsorsOnAllScreens: false,
   sponsors: [],
@@ -57,7 +60,7 @@ const DEFAULT_PROJECTOR_SETTINGS = {
 
 const DEFAULT_TOURNAMENT = {
   id: 'tourn-2026-spl',
-  name: 'SUPER PREMIER LEAGUE 2026',
+  name: 'TOTAL SPORTS 2026',
   sport: 'Football',
   season: '2026 Season',
   location: 'Super Stadium',
@@ -94,11 +97,11 @@ export const DEFAULT_CARD_THEME = {
   layoutNameX: 160,
   layoutNameY: 280,
   layoutNameFontSize: 40,
-  layoutImageX: 40,
-  layoutImageY: 50,
-  layoutImageW: 280,
-  layoutImageH: 280,
-  layoutImageFadeY: 55,
+  layoutImageX: 8,
+  layoutImageY: 10,
+  layoutImageW: 324,
+  layoutImageH: 324,
+  layoutImageFadeY: 60,
   layoutShadowY: 220,
   layoutShadowOpacity: 60,
   layoutRatingSize: 52,
@@ -130,25 +133,25 @@ export const DEFAULT_CARD_THEME = {
   showBackSideText: true,
   // Card Visual Effects System (Modular, broadcast-grade)
   enableEffects: true,
-  fxIntensity: 100,
-  fxPlayerGlow: true,
-  fxPlayerParallax: true,
+  fxIntensity: 90,
+  fxPlayerGlow: false,
+  fxPlayerParallax: false,
   fxPlayerHolo: false,
-  fxBgRays: true,
-  fxBgParticles: true,
-  fxBgPulse: true,
+  fxBgRays: false,
+  fxBgParticles: false,
+  fxBgPulse: false,
   fxSurfaceSheen: true,
-  fxSheenSpeed: 3.5,
-  fxSheenSize: 220,
+  fxSheenSpeed: 3.2,
+  fxSheenSize: 210,
   fxSheenOpacity: 85,
-  fxSheenLag: 1.5,
+  fxSheenLag: 1.8,
   fxHoloFoil: false,
-  fxGlintStars: true,
+  fxGlintStars: false,
   fxGlintSpeed: 2.6,
   fxGlintSize: 100,
   fxGlintOpacity: 90,
   fxGlintLag: 1.2,
-  fxBorderGleam: true,
+  fxBorderGleam: false,
   fxBorderPulse: false,
 };
 
@@ -165,7 +168,7 @@ export const DEFAULT_GK_CARD_THEME = {
   textDark: '#064e3b',
   textLight: '#ffffff',
   accent: '#34d399',
-  frontSideDesign: 'modern',
+  frontSideDesign: 'geometric',
   cardShape: 'eafc24',
 };
 
@@ -180,11 +183,15 @@ const INITIAL_AUCTION_STATE = {
 
 export const storageService = {
   init() {
-    // Check if demo data wipe was executed
+    // Check if legacy demo data wipe was executed
     if (!localStorage.getItem(KEYS.DEMO_WIPED)) {
-      this.clearAllData();
+      localStorage.setItem(KEYS.DATA_CLEARED, 'true');
       localStorage.setItem(KEYS.DEMO_WIPED, 'true');
-      return;
+      localStorage.setItem(KEYS.TOURNAMENT, JSON.stringify(DEFAULT_TOURNAMENT));
+      localStorage.setItem(KEYS.TEAMS, JSON.stringify([]));
+      localStorage.setItem(KEYS.PLAYERS, JSON.stringify([]));
+      localStorage.setItem(KEYS.AUCTION_HISTORY, JSON.stringify([]));
+      localStorage.setItem(KEYS.AUCTION_STATE, JSON.stringify(INITIAL_AUCTION_STATE));
     }
 
     const existingTourn = JSON.parse(localStorage.getItem(KEYS.TOURNAMENT) || 'null');
@@ -192,6 +199,10 @@ export const storageService = {
       localStorage.setItem(KEYS.TOURNAMENT, JSON.stringify(DEFAULT_TOURNAMENT));
     } else {
       let shouldUpdate = false;
+      if (existingTourn.name === 'SUPER PREMIER LEAGUE 2026') {
+        existingTourn.name = 'TOTAL SPORTS 2026';
+        shouldUpdate = true;
+      }
       if (!existingTourn.currency) {
         existingTourn.currency = '$';
         shouldUpdate = true;
@@ -209,6 +220,15 @@ export const storageService = {
     if (!localStorage.getItem(KEYS.PLAYERS)) localStorage.setItem(KEYS.PLAYERS, JSON.stringify([]));
     if (!localStorage.getItem(KEYS.AUCTION_STATE)) localStorage.setItem(KEYS.AUCTION_STATE, JSON.stringify(INITIAL_AUCTION_STATE));
     if (!localStorage.getItem(KEYS.AUCTION_HISTORY)) localStorage.setItem(KEYS.AUCTION_HISTORY, JSON.stringify([]));
+
+    if (!localStorage.getItem(KEYS.CUSTOM_ROSTER_SEED)) {
+      const existingPlayers = JSON.parse(localStorage.getItem(KEYS.PLAYERS) || '[]');
+      const seededPlayers = buildCustomRosterPlayers(existingPlayers);
+      localStorage.setItem(KEYS.PLAYERS, JSON.stringify([...existingPlayers, ...seededPlayers]));
+      localStorage.setItem(KEYS.CUSTOM_ROSTER_SEED, 'true');
+      try { window.dispatchEvent(new Event('players-updated')); } catch {}
+      try { window.dispatchEvent(new Event('storage')); } catch {}
+    }
   },
 
   getTournament()        { this.init(); return JSON.parse(localStorage.getItem(KEYS.TOURNAMENT)); },
@@ -305,46 +325,46 @@ export const storageService = {
     return players;
   },
   savePlayers(players) {
+    // Offload raster data URLs (> 65KB, excluding compact SVGs) to IndexedDB so HD photos never hit 5MB LocalStorage limits
+    const prepared = players.map(p => {
+      let photo = p.photoUrl;
+      let cutout = p.presentationPng;
+      if (photo && typeof photo === 'string' && photo.startsWith('data:image') && !photo.startsWith('data:image/svg+xml') && photo.length > 65000) {
+        photo = savePlayerMediaDataUrl(`player_photo_${p.id}`, photo);
+      }
+      if (cutout && typeof cutout === 'string' && cutout.startsWith('data:image') && !cutout.startsWith('data:image/svg+xml') && cutout.length > 65000) {
+        cutout = savePlayerMediaDataUrl(`player_cutout_${p.id}`, cutout);
+      }
+      return { ...p, photoUrl: photo, presentationPng: cutout };
+    });
+
     try {
-      localStorage.setItem(KEYS.PLAYERS, JSON.stringify(players));
+      localStorage.setItem(KEYS.PLAYERS, JSON.stringify(prepared));
       try { window.dispatchEvent(new Event('players-updated')); } catch (e) {}
       try { window.dispatchEvent(new Event('storage')); } catch (e) {}
-      return players;
+      return prepared;
     } catch (err) {
-      console.warn('LocalStorage savePlayers failed (possible QuotaExceededError), attempting recovery...', err);
-      // Clean up and downscale any giant data URLs in all players
-      const sanitized = players.map(p => {
+      console.warn('LocalStorage savePlayers failed (possible QuotaExceededError), offloading remaining inline images...', err);
+      const offloaded = prepared.map(p => {
         let photo = p.photoUrl;
         let cutout = p.presentationPng;
-        // If a photo string is excessively large (> 90KB), replace with realistic portrait or downscale
-        if (photo && typeof photo === 'string' && photo.startsWith('data:image') && photo.length > 90000) {
-          photo = createRealisticPlayerPortrait(p.name, p.position);
+        if (photo && typeof photo === 'string' && photo.startsWith('data:image') && !photo.startsWith('data:image/svg+xml')) {
+          photo = savePlayerMediaDataUrl(`player_photo_${p.id}`, photo);
         }
-        if (cutout && typeof cutout === 'string' && cutout.startsWith('data:image') && cutout.length > 90000) {
-          cutout = '';
+        if (cutout && typeof cutout === 'string' && cutout.startsWith('data:image') && !cutout.startsWith('data:image/svg+xml')) {
+          cutout = savePlayerMediaDataUrl(`player_cutout_${p.id}`, cutout);
         }
         return { ...p, photoUrl: photo, presentationPng: cutout };
       });
 
       try {
-        localStorage.setItem(KEYS.PLAYERS, JSON.stringify(sanitized));
+        localStorage.setItem(KEYS.PLAYERS, JSON.stringify(offloaded));
         try { window.dispatchEvent(new Event('players-updated')); } catch (e) {}
         try { window.dispatchEvent(new Event('storage')); } catch (e) {}
-        return sanitized;
+        return offloaded;
       } catch (retryErr) {
         console.error('Fatal LocalStorage quota limit reached:', retryErr);
-        // Emergency prune: keep only essential fields for players
-        const minimalPlayers = sanitized.map(({ id, name, number, position, basePrice, category, status, teamId, soldPrice, photoScale, photoOffsetX, photoOffsetY }) => ({
-          id, name, number, position, basePrice, category, status, teamId, soldPrice, photoScale, photoOffsetX, photoOffsetY,
-          photoUrl: createRealisticPlayerPortrait(name, position)
-        }));
-        try {
-          localStorage.setItem(KEYS.PLAYERS, JSON.stringify(minimalPlayers));
-          return minimalPlayers;
-        } catch (e) {
-          console.error('LocalStorage completely exhausted:', e);
-          return players;
-        }
+        return prepared;
       }
     }
   },
@@ -406,7 +426,23 @@ export const storageService = {
   getCardTheme() {
     try {
       const data = localStorage.getItem(KEYS.CARD_THEME);
-      return data ? { ...DEFAULT_CARD_THEME, ...JSON.parse(data) } : DEFAULT_CARD_THEME;
+      if (!data) return DEFAULT_CARD_THEME;
+      const parsed = JSON.parse(data);
+      // Upgrade legacy clipped image box defaults automatically
+      if (parsed.layoutImageX === 40 && parsed.layoutImageY === 50 && parsed.layoutImageW === 280 && parsed.layoutImageH === 280) {
+        return {
+          ...DEFAULT_CARD_THEME,
+          ...parsed,
+          layoutImageX: DEFAULT_CARD_THEME.layoutImageX,
+          layoutImageY: DEFAULT_CARD_THEME.layoutImageY,
+          layoutImageW: DEFAULT_CARD_THEME.layoutImageW,
+          layoutImageH: DEFAULT_CARD_THEME.layoutImageH,
+          layoutImageFadeY: DEFAULT_CARD_THEME.layoutImageFadeY,
+          fxPlayerGlow: false,
+          fxPlayerParallax: false
+        };
+      }
+      return { ...DEFAULT_CARD_THEME, ...parsed };
     } catch {
       return DEFAULT_CARD_THEME;
     }
@@ -424,7 +460,22 @@ export const storageService = {
   getGkCardTheme() {
     try {
       const data = localStorage.getItem(KEYS.GK_CARD_THEME);
-      return data ? { ...DEFAULT_GK_CARD_THEME, ...JSON.parse(data) } : DEFAULT_GK_CARD_THEME;
+      if (!data) return DEFAULT_GK_CARD_THEME;
+      const parsed = JSON.parse(data);
+      if (parsed.layoutImageX === 40 && parsed.layoutImageY === 50 && parsed.layoutImageW === 280 && parsed.layoutImageH === 280) {
+        return {
+          ...DEFAULT_GK_CARD_THEME,
+          ...parsed,
+          layoutImageX: DEFAULT_GK_CARD_THEME.layoutImageX,
+          layoutImageY: DEFAULT_GK_CARD_THEME.layoutImageY,
+          layoutImageW: DEFAULT_GK_CARD_THEME.layoutImageW,
+          layoutImageH: DEFAULT_GK_CARD_THEME.layoutImageH,
+          layoutImageFadeY: DEFAULT_GK_CARD_THEME.layoutImageFadeY,
+          fxPlayerGlow: false,
+          fxPlayerParallax: false
+        };
+      }
+      return { ...DEFAULT_GK_CARD_THEME, ...parsed };
     } catch {
       return DEFAULT_GK_CARD_THEME;
     }
@@ -496,6 +547,7 @@ export const storageService = {
   clearAllData() {
     localStorage.setItem(KEYS.DATA_CLEARED, 'true');
     localStorage.setItem(KEYS.DEMO_WIPED, 'true');
+    localStorage.setItem(KEYS.CUSTOM_ROSTER_SEED, 'true');
     localStorage.setItem(KEYS.TOURNAMENT, JSON.stringify(DEFAULT_TOURNAMENT));
     localStorage.setItem(KEYS.TEAMS, JSON.stringify([]));
     localStorage.setItem(KEYS.PLAYERS, JSON.stringify([]));
@@ -503,3 +555,7 @@ export const storageService = {
     localStorage.setItem(KEYS.AUCTION_STATE, JSON.stringify(INITIAL_AUCTION_STATE));
   }
 };
+
+if (typeof window !== 'undefined') {
+  storageService.init();
+}

@@ -98,17 +98,16 @@
 /* --- Player Image: 2.5D Parallax Floating --- */
 @keyframes splPlayerFloat {
   0%, 100% {
-    transform: translateY(0px) scale(1);
+    transform: translateY(0px);
   }
   50% {
-    transform: translateY(-5px) scale(1.015);
+    transform: translateY(-4px);
   }
 }
 
 .spl-player-parallax {
   animation: splPlayerFloat 3.6s ease-in-out infinite;
   transform-origin: center bottom;
-  will-change: transform;
 }
 
 /* --- Player Image: Silhouette Rim Glow Aura --- */

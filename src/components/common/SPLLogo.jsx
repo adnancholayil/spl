@@ -1,10 +1,11 @@
 import React from 'react';
 import { useTournament } from '../../context/TournamentContext';
 import { storageService } from '../../services/storageService';
+import { TotalSportsLogo } from './TotalSportsLogo';
 
 /**
- * SPLLogo — Official Super Premier League / Custom Event Logo
- * Renders custom tournament logo if set, or official colorful geometric starburst ring with transparent center & crisp white "SPL" text.
+ * SPLLogo — Official Total Sports / Custom Event Logo
+ * Renders custom tournament logo if set, or the vector Total Sports combination icon mark.
  */
 export const SPLLogo = ({ size = 40, className = '', style = {}, showGlow = false, customLogo }) => {
   const ctx = useTournament();
@@ -38,7 +39,7 @@ export const SPLLogo = ({ size = 40, className = '', style = {}, showGlow = fals
             width: '100%',
             height: '100%',
             objectFit: 'contain',
-            borderRadius: style?.borderRadius || '4px'
+            borderRadius: style?.borderRadius || '0px'
           }}
         />
       </div>
@@ -56,41 +57,11 @@ export const SPLLogo = ({ size = 40, className = '', style = {}, showGlow = fals
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
-        filter: showGlow ? 'drop-shadow(0 0 16px rgba(255, 255, 255, 0.35))' : 'none',
+        filter: showGlow ? 'drop-shadow(0 0 16px rgba(217, 249, 77, 0.3))' : 'none',
         ...style
       }}
     >
-      {/* ── Outer Colorful Geometric Ring ── */}
-      <img
-        src="/assets/logo.png"
-        alt="SUPER PREMIER LEAGUE Logo"
-        style={{
-          width: '100%',
-          height: '100%',
-          objectFit: 'contain',
-        }}
-      />
-
-      {/* ── Crisp White SPL Text (No White Background Box) ── */}
-      <span
-        style={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Montserrat", "Segoe UI", Roboto, sans-serif',
-          fontWeight: 900,
-          fontSize: Math.max(7, size * 0.17),
-          color: '#FFFFFF',
-          letterSpacing: '0.06em',
-          lineHeight: 1,
-          userSelect: 'none',
-          textShadow: '0 2px 6px rgba(0,0,0,0.8), 0 0 2px rgba(0,0,0,0.9)',
-          zIndex: 2,
-        }}
-      >
-        SPL
-      </span>
+      <TotalSportsLogo variant="icon" size={size} theme="dark" />
     </div>
   );
 };

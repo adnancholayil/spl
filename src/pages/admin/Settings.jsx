@@ -31,7 +31,7 @@ export const Settings = () => {
   const navigate = useNavigate();
 
   // Event Identity & Global Branding State (Logo & Tournament Name)
-  const [eventNameInput, setEventNameInput] = useState(() => tournament?.name || 'SUPER PREMIER LEAGUE 2026');
+  const [eventNameInput, setEventNameInput] = useState(() => tournament?.name || 'TOTAL SPORTS 2026');
   const [logoUrlInput, setLogoUrlInput] = useState('');
   const [eventBrandingSavedToast, setEventBrandingSavedToast] = useState(false);
   const [isLogoUploading, setIsLogoUploading] = useState(false);
@@ -78,7 +78,7 @@ export const Settings = () => {
   // ── EVENT BRANDING & LOGO HANDLERS ──
   const handleSaveEventName = (e) => {
     if (e) e.preventDefault();
-    const cleanName = eventNameInput.trim() || 'SUPER PREMIER LEAGUE 2026';
+    const cleanName = eventNameInput.trim() || 'TOTAL SPORTS 2026';
     updateTournament({ name: cleanName });
     try { soundEngine.playFeedbackTone(); } catch (_) {}
     setEventBrandingSavedToast(true);
@@ -86,7 +86,7 @@ export const Settings = () => {
   };
 
   const handleResetEventName = () => {
-    const defaultName = 'SUPER PREMIER LEAGUE 2026';
+    const defaultName = 'TOTAL SPORTS 2026';
     setEventNameInput(defaultName);
     updateTournament({ name: defaultName });
     try { soundEngine.playFeedbackTone(); } catch (_) {}
@@ -442,7 +442,7 @@ export const Settings = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 15px', borderRadius: 20, background: 'rgba(56,189,248,0.08)', border: '1px solid rgba(56,189,248,0.25)' }}>
             <SPLLogo size={18} customLogo={tournament?.logoUrl} />
             <span style={{ fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 800, color: '#fff', letterSpacing: '0.08em', textTransform: 'uppercase', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {tournament?.name || 'SUPER PREMIER LEAGUE 2026'}
+              {tournament?.name || 'TOTAL SPORTS 2026'}
             </span>
           </div>
 
@@ -503,7 +503,7 @@ export const Settings = () => {
           }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: tournament?.logoUrl ? '#22C55E' : '#38BDF8' }} />
             <span style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 800, color: tournament?.logoUrl ? '#22C55E' : '#38BDF8', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              {tournament?.logoUrl ? 'CUSTOM EVENT LOGO ACTIVE' : 'DEFAULT SPL LOGO ACTIVE'}
+              {tournament?.logoUrl ? 'CUSTOM EVENT LOGO ACTIVE' : 'DEFAULT TOTAL SPORTS LOGO ACTIVE'}
             </span>
           </div>
         </div>
@@ -526,7 +526,7 @@ export const Settings = () => {
                   type="text"
                   value={eventNameInput}
                   onChange={e => setEventNameInput(e.target.value)}
-                  placeholder="e.g. SUPER PREMIER LEAGUE 2026"
+                  placeholder="e.g. TOTAL SPORTS 2026"
                   style={{
                     width: '100%',
                     padding: '10px 14px',
@@ -600,7 +600,7 @@ export const Settings = () => {
                 wordBreak: 'break-word',
                 textShadow: '0 2px 8px rgba(0,0,0,0.6)'
               }}>
-                {eventNameInput || 'SUPER PREMIER LEAGUE 2026'}
+                {eventNameInput || 'TOTAL SPORTS 2026'}
               </div>
             </div>
           </div>
@@ -629,10 +629,10 @@ export const Settings = () => {
                     fontFamily: 'var(--font-display)', letterSpacing: '0.06em',
                     cursor: 'pointer'
                   }}
-                  title="Remove custom logo and restore official SPL logo"
+                  title="Remove custom logo and restore official Total Sports logo"
                 >
                   <RotateCcw size={12} />
-                  Restore SPL Logo
+                  Restore Default Logo
                 </button>
               )}
             </div>
@@ -668,7 +668,7 @@ export const Settings = () => {
                   <SPLLogo size={64} showGlow={false} customLogo={tournament?.logoUrl} />
                 </div>
                 <div style={{ fontFamily: 'var(--font-broadcast)', fontSize: 12, color: '#fff', marginTop: 8, letterSpacing: '0.04em', textTransform: 'uppercase', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {eventNameInput || 'SUPER PREMIER LEAGUE 2026'}
+                  {eventNameInput || 'TOTAL SPORTS 2026'}
                 </div>
               </div>
 
@@ -690,7 +690,7 @@ export const Settings = () => {
                   <SPLLogo size={38} customLogo={tournament?.logoUrl} />
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 800, color: '#fff', letterSpacing: '0.04em', textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {eventNameInput || 'SUPER PREMIER LEAGUE'}
+                      {eventNameInput || 'TOTAL SPORTS'}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3 }}>
                       <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4ade80' }} />

@@ -10,6 +10,7 @@ import { storageService } from '../../services/storageService';
 import { createRealisticPlayerPortrait } from '../../utils/fifaPlayerGenerator';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { compressImageDataUrl } from '../../utils/imageCompressor';
+import { ResolvedPlayerImage } from '../../services/playerMediaCache.jsx';
 
 const getPosColor = (pos) => {
   const p = (pos || '').toUpperCase();
@@ -83,12 +84,12 @@ export const Players = () => {
     e.preventDefault();
     const finalData = { ...formData };
 
-    // Automatically compress large base64 images if not already compressed
-    if (finalData.photoUrl && finalData.photoUrl.startsWith('data:image') && finalData.photoUrl.length > 60000) {
-      finalData.photoUrl = await compressImageDataUrl(finalData.photoUrl, 500, 0.82);
+    // Optimize oversized base64 images cleanly while enhancing low-res cutouts (stored safely in IndexedDB)
+    if (finalData.photoUrl && finalData.photoUrl.startsWith('data:image') && finalData.photoUrl.length > 650000) {
+      finalData.photoUrl = await compressImageDataUrl(finalData.photoUrl, 1600, 0.94);
     }
-    if (finalData.presentationPng && finalData.presentationPng.startsWith('data:image') && finalData.presentationPng.length > 60000) {
-      finalData.presentationPng = await compressImageDataUrl(finalData.presentationPng, 500, 0.82);
+    if (finalData.presentationPng && finalData.presentationPng.startsWith('data:image') && finalData.presentationPng.length > 650000) {
+      finalData.presentationPng = await compressImageDataUrl(finalData.presentationPng, 1600, 0.94);
     }
 
     if (editingPlayer) updatePlayer(editingPlayer.id, finalData);
@@ -320,11 +321,12 @@ export const Players = () => {
                     {/* Player */}
                     <td style={{ padding: '14px 18px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                        <div style={{ width: 44, height: 52, borderRadius: 6, overflow: 'hidden', background: 'var(--spl-elevated)', flexShrink: 0, borderLeft: `3px solid ${posColor}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <img
+                        <div style={{ width: 44, height: 52, borderRadius: 6, overflow: 'hidden', background: 'radial-gradient(circle at 50% 25%, rgba(26, 86, 219, 0.18), #070A0F 88%)', flexShrink: 0, borderLeft: `3px solid ${posColor}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <ResolvedPlayerImage
                             src={player.photoUrl || player.photo || ''}
+                            fallbackSrc={createRealisticPlayerPortrait(player.name, player.position)}
                             alt=""
-                            style={{ width: '100%', height: '100%', objectFit: 'contain', transform: `scale(${player.photoScale || 1})` }}
+                            style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'top center', imageRendering: 'auto', transform: `scale(${player.photoScale || 1})` }}
                             onError={(e) => {
                               e.target.onerror = null;
                               e.target.src = createRealisticPlayerPortrait(player.name, player.position);
