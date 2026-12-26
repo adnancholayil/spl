@@ -10,9 +10,25 @@ function sanitizeFilename(raw, fallback = 'export') {
   return clean || fallback;
 }
 
+function stripInvalidXmlControlChars(str) {
+  let out = '';
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (
+      code === 0x09 ||
+      code === 0x0a ||
+      code === 0x0d ||
+      (code >= 0x20 && code <= 0xd7ff) ||
+      (code >= 0xe000 && code <= 0xfffd)
+    ) {
+      out += str[i];
+    }
+  }
+  return out;
+}
+
 function escapeXml(value) {
-  return String(value ?? '')
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+  return stripInvalidXmlControlChars(String(value ?? ''))
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -284,6 +300,29 @@ function resolvePhotoSourceLabel(photoUrl) {
   return String(photoUrl);
 }
 
+function resolveHttpPhotoUrl(photoUrl) {
+  if (!photoUrl) return '';
+  const str = String(photoUrl).trim();
+  return /^https?:\/\//i.test(str) ? str : '';
+}
+
+function formatCompactPlayerId(rawId, idx, usedIds) {
+  const raw = String(rawId || '').trim();
+  let candidate = /^[A-Za-z0-9_-]{1,20}$/.test(raw)
+    ? raw
+    : `SPL-${String(idx + 1).padStart(3, '0')}`;
+
+  if (usedIds.has(candidate.toLowerCase())) {
+    let suffix = 2;
+    while (usedIds.has(`${candidate.slice(0, 16)}-${suffix}`.toLowerCase())) {
+      suffix++;
+    }
+    candidate = `${candidate.slice(0, 16)}-${suffix}`;
+  }
+  usedIds.add(candidate.toLowerCase());
+  return candidate;
+}
+
 /**
  * Normalizes tournament, teams, players, and auction history into complete structured tables.
  */
@@ -292,24 +331,29 @@ export function buildExportDatasets({ tournament = {}, teams = [], players = [],
   const tourneyName = tournament?.name || 'TOTAL SPORTS AUCTION';
   const teamById = new Map((teams || []).map((t) => [t.id, t]));
   const playerById = new Map((players || []).map((p) => [p.id, p]));
+  const usedPlayerIds = new Set();
 
-  // 1. Players Dataset (all attributes, current club, manager, base price, sold price)
+  // 1. Players Dataset (importer-friendly headers + all details, current club, manager & prices)
   const playersHeaders = [
     'S.No',
-    'Player ID',
-    'Player Name',
+    'ID',
+    'Name',
     'Jersey #',
     'Position',
+    'Secondary Position',
     'Category',
     'OVR Rating',
     'Status',
     'Current Club',
     'Club Code',
     'Club Manager',
-    `Base Price (${currency})`,
-    `Sold Price (${currency})`,
-    `Price Difference (${currency})`,
+    'Base Price',
+    'Sold Price',
+    'Price Difference',
+    'Currency',
     'Age',
+    'Phone',
+    'Email',
     'Height',
     'Preferred Foot',
     'PAC / DIV',
@@ -319,6 +363,7 @@ export function buildExportDatasets({ tournament = {}, teams = [], players = [],
     'DEF / SPD',
     'PHY / POS',
     'Bio',
+    'Photo URL',
     'Photo Type',
   ];
 
@@ -328,23 +373,28 @@ export function buildExportDatasets({ tournament = {}, teams = [], players = [],
     const basePrice = Number(p.basePrice) || 0;
     const soldPrice = p.status === 'SOLD' ? Number(p.soldPrice) || 0 : 0;
     const stats = p.stats || {};
+    const exportId = formatCompactPlayerId(p.id, idx, usedPlayerIds);
 
     return [
       idx + 1,
-      p.id || '',
+      exportId,
       p.name || '',
       p.number !== undefined && p.number !== '' ? Number(p.number) || String(p.number) : '',
       (p.position || 'ST').toUpperCase(),
+      p.secondaryPosition ? String(p.secondaryPosition).toUpperCase() : '',
       p.category || '',
       resolvePlayerOvr(p),
       p.status || 'UPCOMING',
       club ? club.name : 'Unassigned',
       club ? club.shortName || '' : '',
-      club ? club.managerName || 'Unassigned' : '',
+      club ? club.managerName || club.manager || 'Unassigned' : '',
       basePrice,
       soldPrice,
       p.status === 'SOLD' ? soldPrice - basePrice : 0,
+      currency,
       p.age !== undefined && p.age !== '' ? Number(p.age) || String(p.age) : '',
+      p.phone || '',
+      p.email || '',
       p.height || '',
       p.preferredFoot || '',
       isGK ? (stats.div ?? stats.pac ?? '') : (stats.pac ?? ''),
@@ -354,6 +404,7 @@ export function buildExportDatasets({ tournament = {}, teams = [], players = [],
       isGK ? (stats.spd ?? stats.def ?? '') : (stats.def ?? ''),
       isGK ? (stats.pos ?? stats.phy ?? '') : (stats.phy ?? ''),
       p.bio || p.shortBio || '',
+      resolveHttpPhotoUrl(p.photoUrl),
       resolvePhotoSourceLabel(p.photoUrl),
     ];
   });
