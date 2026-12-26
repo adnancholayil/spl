@@ -20,14 +20,28 @@ import {
   Check,
   Sparkles,
   RefreshCw,
-  Image as ImageIcon
+  Image as ImageIcon,
+  FileSpreadsheet,
+  FileText,
+  Archive,
+  Gavel
 } from 'lucide-react';
+import {
+  exportFullAuctionExcel,
+  exportAllAuctionCsvZip,
+  exportPlayersCsv,
+  exportPlayersExcel,
+  exportTeamsCsv,
+  exportTeamsExcel,
+  exportAuctionLedgerCsv,
+  exportAuctionLedgerExcel,
+} from '../../utils/auctionExporter';
 import { generateMockData } from '../../utils/mockDataGenerator';
 import { createRealisticPlayerPortrait } from '../../utils/fifaPlayerGenerator';
 import { useNavigate } from 'react-router-dom';
 
 export const Settings = () => {
-  const { tournament, updateTournament, setCurrency, refreshData } = useTournament();
+  const { tournament, teams, players, history, updateTournament, setCurrency, refreshData } = useTournament();
   const navigate = useNavigate();
 
   // Event Identity & Global Branding State (Logo & Tournament Name)
@@ -247,6 +261,31 @@ export const Settings = () => {
     link.download = `spl_backup_${Date.now()}.json`;
     link.click();
     URL.revokeObjectURL(url);
+  };
+
+  const [exportToast, setExportToast] = useState('');
+
+  const getExportContext = () => ({
+    tournament: tournament || storageService.getTournament(),
+    teams: Array.isArray(teams) && teams.length ? teams : storageService.getTeams(),
+    players: Array.isArray(players) && players.length ? players : storageService.getPlayers(),
+    history: Array.isArray(history) && history.length ? history : storageService.getAuctionHistory(),
+  });
+
+  const handleSpreadsheetExport = (exporterFn, label) => {
+    try {
+      const ctx = getExportContext();
+      if ((ctx.players?.length || 0) === 0 && (ctx.teams?.length || 0) === 0) {
+        showAlert('Nothing to Export', 'No players or clubs found yet. Add teams or players before exporting.', 'info');
+        return;
+      }
+      exporterFn(ctx);
+      try { soundEngine.playFeedbackTone(); } catch (_) {}
+      setExportToast(label);
+      setTimeout(() => setExportToast(''), 3000);
+    } catch (err) {
+      showAlert('Export Failed', err?.message || `Failed to export ${label}.`, 'danger');
+    }
   };
 
   const handleImportJSON = (e) => {
@@ -1077,6 +1116,187 @@ export const Settings = () => {
               <span>{!['$', '₹', 'BRICS'].includes(activeCurrency) ? `Custom: ${activeCurrency}` : '+ Custom'}</span>
             </button>
           )}
+        </div>
+      </div>
+
+      {/* ── 2B. AUCTION, PLAYERS & TEAMS DATA EXPORT (EXCEL / CSV) ── */}
+      <div style={{
+        background: 'var(--spl-panel)',
+        border: '1px solid var(--border-subtle)',
+        borderRadius: 12,
+        padding: '18px 22px',
+        marginBottom: 24,
+      }}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2" style={{ marginBottom: 14 }}>
+          <div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 800, color: '#22C55E', letterSpacing: '0.18em', textTransform: 'uppercase' }}>
+              AUCTION REPORTS &amp; SPREADSHEET EXPORTS (EXCEL / CSV)
+            </div>
+            <div style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 3 }}>
+              Download complete Excel workbooks (.xlsx) or CSV spreadsheets with players, current clubs, prices, managers, budgets, and squad lists
+            </div>
+          </div>
+          {exportToast && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-semibold">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Downloaded {exportToast}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          {/* Card 1: Full Auction Export */}
+          <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="flex items-center gap-2">
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span style={{ fontFamily: 'var(--font-display)', fontSize: 13.5, fontWeight: 800, color: '#fff', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Complete Auction
+                  </span>
+                </div>
+                <span style={{ fontSize: 10, fontWeight: 700, color: '#34D399', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.28)', padding: '2px 7px', borderRadius: 4 }}>
+                  4 SHEETS
+                </span>
+              </div>
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+                All auction summary metrics, transfer log, full player pool, teams, managers &amp; club squads.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => handleSpreadsheetExport(exportFullAuctionExcel, 'Complete Auction (.xlsx)')}
+                style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 10px', borderRadius: 7, background: 'rgba(16,185,129,0.18)', border: '1px solid rgba(16,185,129,0.4)', color: '#6EE7B7', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Excel (.xlsx)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSpreadsheetExport(exportAllAuctionCsvZip, 'All Auction CSVs (.zip)')}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '8px 10px', borderRadius: 7, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)', color: '#E2E8F0', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}
+                title="Download all 4 CSV files bundled in a ZIP"
+              >
+                <Archive className="w-3.5 h-3.5" />
+                <span>CSV Zip</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Card 2: Players Details */}
+          <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 text-sky-400 shrink-0" />
+                  <span style={{ fontFamily: 'var(--font-display)', fontSize: 13.5, fontWeight: 800, color: '#fff', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Players Details
+                  </span>
+                </div>
+                <span style={{ fontSize: 10, fontWeight: 700, color: '#7DD3FC', background: 'rgba(56,189,248,0.12)', border: '1px solid rgba(56,189,248,0.28)', padding: '2px 7px', borderRadius: 4 }}>
+                  {(players || []).length} PLAYERS
+                </span>
+              </div>
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+                Full attributes, rating, position, current club, manager, base price, sold price &amp; status.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => handleSpreadsheetExport(exportPlayersExcel, 'Players Details (.xlsx)')}
+                style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 10px', borderRadius: 7, background: 'rgba(14,165,233,0.18)', border: '1px solid rgba(56,189,248,0.4)', color: '#7DD3FC', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Excel</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSpreadsheetExport(exportPlayersCsv, 'Players Details (.csv)')}
+                style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 10px', borderRadius: 7, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)', color: '#E2E8F0', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>CSV</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Card 3: Teams & Managers */}
+          <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="flex items-center gap-2">
+                  <Coins className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span style={{ fontFamily: 'var(--font-display)', fontSize: 13.5, fontWeight: 800, color: '#fff', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Teams &amp; Squads
+                  </span>
+                </div>
+                <span style={{ fontSize: 10, fontWeight: 700, color: '#FCD34D', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.28)', padding: '2px 7px', borderRadius: 4 }}>
+                  {(teams || []).length} CLUBS
+                </span>
+              </div>
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+                Club managers, starting budgets, spent amount, remaining balance &amp; complete player squads.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => handleSpreadsheetExport(exportTeamsExcel, 'Teams & Squads (.xlsx)')}
+                style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 10px', borderRadius: 7, background: 'rgba(245,158,11,0.18)', border: '1px solid rgba(245,158,11,0.4)', color: '#FCD34D', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Excel</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSpreadsheetExport(exportTeamsCsv, 'Teams & Managers (.csv)')}
+                style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 10px', borderRadius: 7, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)', color: '#E2E8F0', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>CSV</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Card 4: Auction Ledger */}
+          <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 10, padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="flex items-center gap-2">
+                  <Gavel className="w-4 h-4 text-purple-400 shrink-0" />
+                  <span style={{ fontFamily: 'var(--font-display)', fontSize: 13.5, fontWeight: 800, color: '#fff', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Auction Ledger
+                  </span>
+                </div>
+                <span style={{ fontSize: 10, fontWeight: 700, color: '#D8B4FE', background: 'rgba(168,85,247,0.12)', border: '1px solid rgba(168,85,247,0.28)', padding: '2px 7px', borderRadius: 4 }}>
+                  {(history || []).length} EVENTS
+                </span>
+              </div>
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+                Chronological auction results, timestamps, winning clubs, managers &amp; final hammer prices.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => handleSpreadsheetExport(exportAuctionLedgerExcel, 'Auction Ledger (.xlsx)')}
+                style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 10px', borderRadius: 7, background: 'rgba(168,85,247,0.18)', border: '1px solid rgba(168,85,247,0.4)', color: '#D8B4FE', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Excel</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSpreadsheetExport(exportAuctionLedgerCsv, 'Auction Ledger (.csv)')}
+                style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 10px', borderRadius: 7, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)', color: '#E2E8F0', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>CSV</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 // Offline Persistence Engine — SPL Auction Platform
 import { createRealisticPlayerPortrait, createTeamLogoSvg } from '../utils/fifaPlayerGenerator';
 import { broadcastBus } from '../utils/broadcastChannel';
-import { buildCustomRosterPlayers } from '../utils/rosterSeed';
+import { buildCustomRosterPlayers, buildMissing2027Players } from '../utils/rosterSeed';
 import { savePlayerMediaDataUrl } from './playerMediaCache.jsx';
 
 const KEYS = {
@@ -18,6 +18,7 @@ const KEYS = {
   DATA_CLEARED:     'spl_user_cleared_data',
   DEMO_WIPED:       'spl_demo_cleared_wipe_v2',
   CUSTOM_ROSTER_SEED: 'spl_custom_roster_seeded_2026_12_13_v1',
+  REG_2027_MISSING_SEED: 'spl_reg_2027_missing_seeded_2026_12_26_v1',
   AUDIO_MUTED:      'spl_audio_muted'
 };
 
@@ -228,6 +229,15 @@ export const storageService = {
       localStorage.setItem(KEYS.CUSTOM_ROSTER_SEED, 'true');
       try { window.dispatchEvent(new Event('players-updated')); } catch {}
       try { window.dispatchEvent(new Event('storage')); } catch {}
+    }
+
+    if (!localStorage.getItem(KEYS.REG_2027_MISSING_SEED)) {
+      const existingPlayers = JSON.parse(localStorage.getItem(KEYS.PLAYERS) || '[]');
+      const missingPlayers = buildMissing2027Players(existingPlayers);
+      if (missingPlayers.length > 0) {
+        this.savePlayers([...existingPlayers, ...missingPlayers]);
+      }
+      localStorage.setItem(KEYS.REG_2027_MISSING_SEED, 'true');
     }
   },
 
@@ -548,6 +558,7 @@ export const storageService = {
     localStorage.setItem(KEYS.DATA_CLEARED, 'true');
     localStorage.setItem(KEYS.DEMO_WIPED, 'true');
     localStorage.setItem(KEYS.CUSTOM_ROSTER_SEED, 'true');
+    localStorage.setItem(KEYS.REG_2027_MISSING_SEED, 'true');
     localStorage.setItem(KEYS.TOURNAMENT, JSON.stringify(DEFAULT_TOURNAMENT));
     localStorage.setItem(KEYS.TEAMS, JSON.stringify([]));
     localStorage.setItem(KEYS.PLAYERS, JSON.stringify([]));

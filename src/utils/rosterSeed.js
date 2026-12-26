@@ -55,7 +55,80 @@ export const CUSTOM_ROSTER_NAMES = [
   'Nimir c',
 ];
 
+export const SPL_2027_REGISTRATION_ROSTER = [
+  { name: 'ARSHAD UP', aliases: ['arshad up', 'harshad up'] },
+  { name: 'FASEEH A', aliases: ['faseeh a', 'mohammed faseeh a', 'muhammed faseeh a'] },
+  { name: 'NADHIR', aliases: ['nadhir'] },
+  { name: 'SHAMNAD E', aliases: ['shamnad e'] },
+  { name: 'SALEEM KV', aliases: ['saleem kv'] },
+  { name: 'MUHAD UP', aliases: ['muhad up', 'muad'] },
+  { name: 'IRFAN P', aliases: ['irfan p', 'muhammed irfan p', 'mohammed irfan p'] },
+  { name: 'ASHIL A', aliases: ['ashil a', 'ashil'] },
+  { name: 'SINAN P', aliases: ['sinan p', 'muhammed sinan p', 'mohammed sinan p'] },
+  { name: 'HABEEB C', aliases: ['habeeb c', 'habeeb rahman c'] },
+  { name: 'RAFI', aliases: ['rafi', 'muhammed rafi c', 'rafi c'] },
+  { name: 'SAKARIYA K', aliases: ['sakariya k', 'sakariya kandappan'] },
+  { name: 'AFLAH PP', aliases: ['aflah pp', 'muhammed aflah pp'] },
+  { name: 'ABID CV', aliases: ['abid cv'] },
+  { name: 'IRFAN', aliases: ['irfan'] },
+  { name: 'JASIM P', aliases: ['jasim p', 'muhammed jasim p'] },
+  { name: 'FAHAD P', aliases: ['fahad p'] },
+  { name: 'HASHIM C', aliases: ['hashim c'] },
+  { name: 'SAFWAN C', aliases: ['safwan c', 'safvan'] },
+  { name: 'SABIQ K', aliases: ['sabiq k', 'mohammed sabiq k'] },
+  { name: 'KHALEEL', aliases: ['khaleel'] },
+  { name: 'FARHAN P', aliases: ['farhan p', 'mohammed farhan p'] },
+  { name: 'FAVAS P', aliases: ['favas p', 'favaz p'] },
+  { name: 'MIDLAJ C', aliases: ['midlaj c'] },
+  { name: 'YAHYA K', aliases: ['yahya k'] },
+  { name: 'ADHIL C', aliases: ['adhil c', 'adhil chemban'] },
+  { name: 'FAROOQ C', aliases: ['farooq c'] },
+  { name: 'NAJAD K', aliases: ['najad k'] },
+  { name: 'SALMAN RASHID', aliases: ['salman rashid', 'salman rashid k'] },
+  { name: 'SABEEH A', aliases: ['sabeeh a', 'shabeeh a', 'muhammed shabeeh', 'muhammed sabeeh'] },
+  { name: 'FAYIS VV', aliases: ['fayis vv', 'fayiz vv', 'fayiz', 'fayis'] },
+  { name: 'AMAN DP', aliases: ['aman dp'] },
+  { name: 'AFNAN', aliases: ['afnan', 'muhammed afnan'] },
+  { name: 'SHIBIN FARHAN A', aliases: ['shibin farhan a', 'shibin farhan'] },
+  { name: 'JAMSHEER', aliases: ['jamsheer', 'jamsheer babu'] },
+  { name: 'FAVAS K', aliases: ['favas k'] },
+  { name: 'SWALIH DP', aliases: ['swalih dp', 'muhammad swalih dp', 'muhammed swalih dp'] },
+  { name: 'MISHAB K', aliases: ['mishab k'] },
+  { name: 'SUJITH', aliases: ['sujith', 'suji jr', 'suji'] },
+  { name: 'HAMEED PP', aliases: ['hameed pp'] },
+  { name: 'HISHAM PP', aliases: ['hisham pp', 'muhammed hisham'] },
+  { name: 'AJMAL P', aliases: ['ajmal p', 'muhammad ajmal p', 'muhammed ajmal p'] },
+  { name: 'AMJAD PP', aliases: ['amjad pp'] },
+  { name: 'ADINAN', aliases: ['adinan'] },
+  { name: 'SAFWAN PK', aliases: ['safwan pk', 'safvan pk'] },
+  { name: 'MINHAJ K', aliases: ['minhaj k', 'minhaj'] },
+  { name: 'JALEEL PP', aliases: ['jaleel pp', 'abdul jaleel pp'] },
+  { name: 'ARSALAN', aliases: ['arsalan'] },
+  { name: 'NIMIR', aliases: ['nimir', 'nimir c'] },
+  { name: 'SWALIH', aliases: ['swalih'] },
+  { name: 'SUHAIL', aliases: ['suhail'] },
+  { name: 'ASHIQ', aliases: ['ashiq'] },
+  { name: 'MUNEER DP', aliases: ['muneer dp'] },
+  { name: 'MAJEEDKKA', aliases: ['majeedkka', 'majeed kka', 'majeed'] },
+  { name: 'SHAMNAD NK', aliases: ['shamnad nk'] },
+  { name: 'FAYIS CHEMMALA', aliases: ['fayis chemmala', 'fayiz chemmala'] },
+  { name: 'LUTHFI', aliases: ['luthfi'] },
+  { name: 'AJIL', aliases: ['ajil'] },
+  { name: 'HASEEB', aliases: ['haseeb'] },
+  { name: 'SAMEEH', aliases: ['sameeh'] },
+  { name: 'ASLAH', aliases: ['aslah'] },
+  { name: 'BILAL', aliases: ['bilal', 'bilal k'] },
+];
+
 const OUTFIELD_POSITIONS = ['ST', 'LW', 'RW', 'AM', 'CM', 'DM', 'CAM', 'CDM', 'CB', 'LB', 'RB'];
+
+function normalizePlayerKey(name = '') {
+  return String(name)
+    .toLowerCase()
+    .replace(/\./g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 function getCategoryForPosition(position) {
   if (['CB', 'LB', 'RB'].includes(position)) return 'Defender';
@@ -88,36 +161,62 @@ function buildShuffledJerseyPool(existingPlayers = []) {
   return available;
 }
 
+function createSeedPlayerObject(name, number, id) {
+  const position = OUTFIELD_POSITIONS[Math.floor(Math.random() * OUTFIELD_POSITIONS.length)];
+  const category = getCategoryForPosition(position);
+
+  return {
+    id,
+    name,
+    number,
+    position,
+    basePrice: 1,
+    overallRating: 97,
+    rating: 97,
+    age: 22,
+    category,
+    stats: getRatedOutfieldStats(position),
+    shortBio: 'Registered tournament player.',
+    photoUrl: createRealisticPlayerPortrait(name, position),
+    presentationPng: '',
+    photoScale: 1,
+    photoOffsetX: 0,
+    photoOffsetY: 0,
+    status: 'UPCOMING',
+    teamId: null,
+    soldPrice: 0,
+  };
+}
+
 export function buildCustomRosterPlayers(existingPlayers = []) {
   const jerseyPool = buildShuffledJerseyPool(existingPlayers);
   const stamp = Date.now();
 
   return CUSTOM_ROSTER_NAMES.map((rawName, idx) => {
     const name = rawName.trim();
-    const position = OUTFIELD_POSITIONS[Math.floor(Math.random() * OUTFIELD_POSITIONS.length)];
-    const category = getCategoryForPosition(position);
     const number = jerseyPool[idx] ?? ((idx % 99) + 1);
-
-    return {
-      id: `p-roster-${stamp}-${idx}`,
-      name,
-      number,
-      position,
-      basePrice: 1,
-      overallRating: 97,
-      rating: 97,
-      age: 22,
-      category,
-      stats: getRatedOutfieldStats(position),
-      shortBio: 'Registered tournament player.',
-      photoUrl: createRealisticPlayerPortrait(name, position),
-      presentationPng: '',
-      photoScale: 1,
-      photoOffsetX: 0,
-      photoOffsetY: 0,
-      status: 'UPCOMING',
-      teamId: null,
-      soldPrice: 0,
-    };
+    return createSeedPlayerObject(name, number, `p-roster-${stamp}-${idx}`);
   });
+}
+
+export function buildMissing2027Players(existingPlayers = []) {
+  const existingKeys = new Set(
+    existingPlayers.map((p) => normalizePlayerKey(p?.name)).filter(Boolean)
+  );
+  const jerseyPool = buildShuffledJerseyPool(existingPlayers);
+  const stamp = Date.now();
+  const created = [];
+
+  for (let i = 0; i < SPL_2027_REGISTRATION_ROSTER.length; i++) {
+    const entry = SPL_2027_REGISTRATION_ROSTER[i];
+    const matchKeys = [normalizePlayerKey(entry.name), ...(entry.aliases || [])];
+    const alreadyPresent = matchKeys.some((k) => existingKeys.has(k));
+    if (alreadyPresent) continue;
+
+    existingKeys.add(normalizePlayerKey(entry.name));
+    const number = jerseyPool[created.length] ?? ((created.length % 99) + 1);
+    created.push(createSeedPlayerObject(entry.name, number, `p-reg2027-${stamp}-${created.length}`));
+  }
+
+  return created;
 }

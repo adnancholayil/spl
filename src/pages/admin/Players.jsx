@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useTournament } from '../../context/TournamentContext';
 import { formatCurrency } from '../../utils/currency';
 import { EFootballCard } from '../../components/common/EFootballCard';
 import { PlayerCardShowcase } from '../../components/projector/PlayerCardShowcase';
 import { PlayerImageUploader } from '../../components/common/PlayerImageUploader';
-import { Plus, Edit2, Trash2, X, Search, Grid, List, Upload, Eye, Zap } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Search, Grid, List, Upload, Eye, Zap, Download } from 'lucide-react';
+import { downloadAllPlayerCardsZip, downloadSinglePlayerCard } from '../../utils/cardExporter';
 import { playerService } from '../../services/playerService';
 import { storageService } from '../../services/storageService';
 import { createRealisticPlayerPortrait } from '../../utils/fifaPlayerGenerator';
@@ -32,6 +33,64 @@ export const Players = () => {
   const [editingPlayer, setEditingPlayer] = useState(null);
   const [playerToDelete, setPlayerToDelete] = useState(null);
   const [alertState, setAlertState] = useState(null);
+  const [exportProgress, setExportProgress] = useState(null);
+  const [isDownloadingSingle, setIsDownloadingSingle] = useState(false);
+  const exportAbortRef = useRef(null);
+
+  const handleDownloadAllCardsZip = async () => {
+    if (!players.length || exportProgress) return;
+    const controller = new AbortController();
+    exportAbortRef.current = controller;
+    setExportProgress({ current: 0, total: players.length, playerName: 'Preparing fonts & textures...' });
+    try {
+      const result = await downloadAllPlayerCardsZip(players, {
+        tournament,
+        teams,
+        signal: controller.signal,
+        onProgress: (info) => setExportProgress(info),
+      });
+      const sizeMb = (result.sizeBytes / (1024 * 1024)).toFixed(1);
+      setExportProgress(null);
+      setAlertState({
+        title: 'Cards Export Complete',
+        message: `Successfully packaged ${result.count} HD player cards (${sizeMb} MB) into a ZIP archive.`,
+        type: 'info',
+      });
+    } catch (err) {
+      setExportProgress(null);
+      if (err?.name !== 'AbortError') {
+        setAlertState({
+          title: 'Export Failed',
+          message: err?.message || 'Unable to generate player cards ZIP archive.',
+          type: 'danger',
+        });
+      }
+    } finally {
+      exportAbortRef.current = null;
+    }
+  };
+
+  const handleCancelExport = () => {
+    if (exportAbortRef.current) {
+      exportAbortRef.current.abort();
+    }
+  };
+
+  const handleDownloadSingleCard = async (player) => {
+    if (!player || isDownloadingSingle) return;
+    setIsDownloadingSingle(true);
+    try {
+      await downloadSinglePlayerCard(player, { tournament, teams });
+    } catch (err) {
+      setAlertState({
+        title: 'Download Failed',
+        message: err?.message || 'Unable to export player card image.',
+        type: 'danger',
+      });
+    } finally {
+      setIsDownloadingSingle(false);
+    }
+  };
   const [formData, setFormData]     = useState({
     name: '', number: '', position: 'ST', basePrice: 500, category: 'Forward', photoUrl: '', presentationPng: '', photoScale: 1, photoOffsetX: 0, photoOffsetY: 0,
     age: '', height: '', preferredFoot: '', bio: '',
@@ -86,10 +145,10 @@ export const Players = () => {
 
     // Optimize oversized base64 images cleanly while enhancing low-res cutouts (stored safely in IndexedDB)
     if (finalData.photoUrl && finalData.photoUrl.startsWith('data:image') && finalData.photoUrl.length > 650000) {
-      finalData.photoUrl = await compressImageDataUrl(finalData.photoUrl, 1600, 0.94);
+      finalData.photoUrl = await compressImageDataUrl(finalData.photoUrl, 1600, 0.95);
     }
     if (finalData.presentationPng && finalData.presentationPng.startsWith('data:image') && finalData.presentationPng.length > 650000) {
-      finalData.presentationPng = await compressImageDataUrl(finalData.presentationPng, 1600, 0.94);
+      finalData.presentationPng = await compressImageDataUrl(finalData.presentationPng, 1600, 0.95);
     }
 
     if (editingPlayer) updatePlayer(editingPlayer.id, finalData);
@@ -142,6 +201,16 @@ export const Players = () => {
         </div>
 
         <div className="flex flex-wrap gap-2.5 items-center">
+          <button
+            onClick={handleDownloadAllCardsZip}
+            disabled={players.length === 0 || !!exportProgress}
+            className="btn-ghost flex-1 sm:flex-none justify-center"
+            style={{ padding: '10px 18px', fontSize: 13, gap: 8, opacity: players.length === 0 ? 0.5 : 1 }}
+            title="Download all players' HD card images as a ZIP file"
+          >
+            <Download className="w-4 h-4" />
+            {exportProgress ? `Exporting ${exportProgress.current}/${exportProgress.total}...` : 'Download Cards (.zip)'}
+          </button>
           <button onClick={() => setShowCSVModal(true)} className="btn-ghost flex-1 sm:flex-none justify-center" style={{ padding: '10px 18px', fontSize: 13, gap: 8 }}>
             <Upload className="w-4 h-4" />
             Import CSV
@@ -637,11 +706,38 @@ export const Players = () => {
 
       {/* ── PROJECTOR PREVIEW MODAL ── */}
       {previewPlayer && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'var(--spl-black)', display: 'flex', flexDirection: 'column' }}>
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 50,
+            backgroundImage:
+              "radial-gradient(ellipse 68% 60% at 50% 48%, rgba(14, 165, 233, 0.16) 0%, rgba(4, 7, 15, 0.84) 65%, rgba(2, 4, 10, 0.96) 100%), url('/assets/stedium/stedium2.png')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
           <div style={{
             position: 'absolute', top: 16, right: 16, zIndex: 60,
             display: 'flex', alignItems: 'center', gap: 10,
           }}>
+            <button
+              onClick={() => handleDownloadSingleCard(previewPlayer)}
+              disabled={isDownloadingSingle}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                padding: '6px 12px', borderRadius: 5, cursor: isDownloadingSingle ? 'wait' : 'pointer',
+                background: 'rgba(14,165,233,0.18)', border: '1px solid rgba(56,189,248,0.45)',
+                color: '#7DD3FC', fontSize: 12, fontWeight: 700, letterSpacing: '0.04em',
+                opacity: isDownloadingSingle ? 0.65 : 1,
+              }}
+              title="Download this player card as HD PNG"
+            >
+              <Download className="w-3.5 h-3.5" />
+              {isDownloadingSingle ? 'Exporting...' : 'Download PNG'}
+            </button>
             <span style={{
               fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 700,
               color: 'var(--spl-orange-light)', letterSpacing: '0.2em',
@@ -659,6 +755,63 @@ export const Players = () => {
           </div>
           <div style={{ flex: 1 }}>
             <PlayerCardShowcase player={previewPlayer} tournament={tournament} stage="INTRO" />
+          </div>
+        </div>
+      )}
+
+      {/* Batch Cards ZIP Export Progress Modal */}
+      {exportProgress && (
+        <div
+          style={{
+            position: 'fixed', inset: 0, zIndex: 1200,
+            background: 'rgba(5, 8, 18, 0.84)', backdropFilter: 'blur(6px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+          }}
+        >
+          <div
+            className="spl-card"
+            style={{
+              width: '100%', maxWidth: 440, padding: '24px 26px',
+              background: 'var(--spl-surface)', border: '1px solid rgba(56,189,248,0.28)',
+              boxShadow: '0 24px 64px rgba(0,0,0,0.65)',
+            }}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2.5">
+                <Download className="w-5 h-5 text-sky-400" />
+                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '0.04em' }}>
+                  EXPORTING PLAYER CARDS
+                </h3>
+              </div>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: '#38BDF8' }}>
+                {exportProgress.current} / {exportProgress.total}
+              </span>
+            </div>
+
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              Rendering <strong style={{ color: 'var(--text-primary)' }}>{exportProgress.playerName}</strong> (960×1320 HD PNG)
+            </p>
+
+            <div style={{ width: '100%', height: 10, borderRadius: 999, background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: 18 }}>
+              <div
+                style={{
+                  height: '100%',
+                  width: `${exportProgress.total > 0 ? Math.round((exportProgress.current / exportProgress.total) * 100) : 0}%`,
+                  background: 'linear-gradient(90deg, #0284C7, #38BDF8)',
+                  transition: 'width 120ms ease-out',
+                }}
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                onClick={handleCancelExport}
+                className="btn-ghost"
+                style={{ padding: '7px 16px', fontSize: 12 }}
+              >
+                Cancel Export
+              </button>
+            </div>
           </div>
         </div>
       )}

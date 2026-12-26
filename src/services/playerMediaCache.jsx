@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { mediaStorage } from './mediaStorage';
 import { broadcastBus } from '../utils/broadcastChannel';
+import { enhanceStoredPortraitIfLowRes } from '../utils/imageCompressor';
 
 const IDB_PREFIX = 'idb://';
 const memoryCache = new Map();
@@ -11,6 +12,10 @@ export function isIdbMediaRef(src) {
 
 function getIdbKey(src) {
   return src.slice(IDB_PREFIX.length);
+}
+
+function isRasterInlineDataUrl(src) {
+  return typeof src === 'string' && src.startsWith('data:image') && !src.startsWith('data:image/svg+xml');
 }
 
 /**
@@ -31,56 +36,83 @@ export function savePlayerMediaDataUrl(key, dataUrl) {
 }
 
 export function getCachedMediaSync(src) {
-  if (!isIdbMediaRef(src)) return src || '';
-  return memoryCache.get(getIdbKey(src)) || '';
+  if (!src) return '';
+  if (isIdbMediaRef(src)) return memoryCache.get(getIdbKey(src)) || '';
+  if (isRasterInlineDataUrl(src)) return memoryCache.get(src) || src;
+  return src;
 }
 
 export async function resolveMediaAsync(src) {
-  if (!isIdbMediaRef(src)) return src || '';
-  const key = getIdbKey(src);
-  if (memoryCache.has(key)) return memoryCache.get(key);
+  if (!src) return '';
 
-  const stored = await mediaStorage.getMedia(key);
-  if (!stored) return '';
+  if (isIdbMediaRef(src)) {
+    const key = getIdbKey(src);
+    if (memoryCache.has(key)) return memoryCache.get(key);
 
-  if (typeof stored === 'string') {
-    memoryCache.set(key, stored);
-    return stored;
+    const stored = await mediaStorage.getMedia(key);
+    if (!stored) return '';
+
+    let rawUrl = '';
+    if (typeof stored === 'string') {
+      rawUrl = stored;
+    } else if (stored instanceof Blob) {
+      rawUrl = URL.createObjectURL(stored);
+    }
+    if (!rawUrl) return '';
+
+    const upgraded = await enhanceStoredPortraitIfLowRes(rawUrl, 820);
+    if (upgraded && upgraded !== rawUrl && upgraded.startsWith('data:image/webp')) {
+      memoryCache.set(key, upgraded);
+      mediaStorage.saveMedia(key, upgraded).catch(() => {});
+      return upgraded;
+    }
+
+    memoryCache.set(key, rawUrl);
+    return rawUrl;
   }
 
-  if (stored instanceof Blob) {
-    const objectUrl = URL.createObjectURL(stored);
-    memoryCache.set(key, objectUrl);
-    return objectUrl;
+  if (isRasterInlineDataUrl(src)) {
+    if (memoryCache.has(src)) return memoryCache.get(src);
+    const upgraded = await enhanceStoredPortraitIfLowRes(src, 820);
+    memoryCache.set(src, upgraded || src);
+    return upgraded || src;
   }
 
-  return '';
+  return src;
 }
 
 export function useResolvedMedia(src) {
   const [resolved, setResolved] = useState(() => getCachedMediaSync(src));
 
   useEffect(() => {
-    if (!isIdbMediaRef(src)) {
+    if (!src || (!isIdbMediaRef(src) && !isRasterInlineDataUrl(src))) {
       setResolved(src || '');
       return;
     }
 
     let cancelled = false;
-    const key = getIdbKey(src);
+    const key = isIdbMediaRef(src) ? getIdbKey(src) : src;
+
+    if (isRasterInlineDataUrl(src)) {
+      setResolved(memoryCache.get(src) || src);
+    } else if (memoryCache.has(key)) {
+      setResolved(memoryCache.get(key));
+    }
 
     const load = async () => {
       const value = await resolveMediaAsync(src);
-      if (!cancelled) setResolved(value);
+      if (!cancelled && value) setResolved(value);
     };
     load();
 
-    const unsub = broadcastBus.subscribe((msg) => {
-      if (msg?.type === 'PLAYER_MEDIA_UPDATED' && msg?.payload?.key === key) {
-        memoryCache.delete(key);
-        load();
-      }
-    });
+    const unsub = isIdbMediaRef(src)
+      ? broadcastBus.subscribe((msg) => {
+          if (msg?.type === 'PLAYER_MEDIA_UPDATED' && msg?.payload?.key === key) {
+            memoryCache.delete(key);
+            load();
+          }
+        })
+      : null;
 
     return () => {
       cancelled = true;

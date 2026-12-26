@@ -1,10 +1,67 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useId, useRef } from 'react';
 import { formatCurrency } from '../../utils/currency';
 import { storageService } from '../../services/storageService';
 import { useTournament } from '../../context/TournamentContext';
 import { CardStudioTransformOverlay } from './CardStudioTransformOverlay';
 import { createRealisticPlayerPortrait } from '../../utils/fifaPlayerGenerator';
 import { useResolvedMedia } from '../../services/playerMediaCache.jsx';
+
+/**
+ * Pure CSS clip-path matching each virtual 320x440 SVG card shape so native HTML
+ * player portraits clip identically at full screen/projector DPI without SVG mask blur.
+ */
+function getCardCssClipPath(shape, offsetY, scale) {
+  const pt = (x, y) => `${((x / 320) * 100).toFixed(3)}% ${(((y + offsetY) / 440) * 100).toFixed(3)}%`;
+
+  if (shape === 'shield') {
+    const curvePts = [0.2, 0.4, 0.5, 0.6, 0.8].map((t) => {
+      const mt = 1 - t;
+      const cx = mt * mt * 305 + 2 * mt * t * 160 + t * t * 15;
+      const cy = mt * mt * 280 + 2 * mt * t * 440 + t * t * 280;
+      return pt(cx, cy);
+    });
+    return `polygon(${[pt(15, 15), pt(305, 15), pt(305, 280), ...curvePts, pt(15, 280)].join(', ')})`;
+  }
+
+  if (shape === 'classic') {
+    const top = ((15 + offsetY) / 440) * 100;
+    const bottom = ((440 - 405 - offsetY) / 440) * 100;
+    const side = (15 / 320) * 100;
+    const rad = Math.round(20 * scale);
+    return `inset(${top.toFixed(3)}% ${side.toFixed(3)}% ${bottom.toFixed(3)}% ${side.toFixed(3)}% round ${rad}px)`;
+  }
+
+  if (shape === 'notched') {
+    return `polygon(${[
+      pt(45, 15), pt(275, 15), pt(305, 45), pt(305, 375),
+      pt(275, 405), pt(45, 405), pt(15, 375), pt(15, 45)
+    ].join(', ')})`;
+  }
+
+  if (shape === 'hex') {
+    return `polygon(${[
+      pt(160, 15), pt(305, 80), pt(270, 380), pt(160, 415), pt(50, 380), pt(15, 80)
+    ].join(', ')})`;
+  }
+
+  if (shape === 'cyber') {
+    return `polygon(${[
+      pt(60, 15), pt(260, 15), pt(305, 60), pt(305, 340), pt(160, 415), pt(15, 340), pt(15, 60)
+    ].join(', ')})`;
+  }
+
+  // Default: eafc24 arched shield
+  const archPts = [0.25, 0.5, 0.75].map((t) => {
+    const mt = 1 - t;
+    const cx = mt * mt * 80 + 2 * mt * t * 160 + t * t * 240;
+    const cy = mt * mt * 15 + 2 * mt * t * 5 + t * t * 15;
+    return pt(cx, cy);
+  });
+  return `polygon(${[
+    pt(80, 15), ...archPts, pt(240, 15), pt(305, 55),
+    pt(305, 345), pt(160, 405), pt(15, 345), pt(15, 55)
+  ].join(', ')})`;
+}
 
 /**
  * Pro-Level EA FC 24 Ultimate Team Player Card Component
@@ -51,7 +108,8 @@ export const EFootballCard = ({
   const isGK = position === 'GK';
   const effectiveTheme = theme;
 
-  const idSuffix = useMemo(() => `${playerId}-${isGK ? 'gk' : 'out'}-${effectiveTheme}-${Math.floor(Math.random()*1000)}`, [playerId, isGK, effectiveTheme]);
+  const reactId = useId().replace(/:/g, '');
+  const idSuffix = `${playerId}-${isGK ? 'gk' : 'out'}-${effectiveTheme}-${reactId}`;
 
   if (!player) return null;
 
@@ -146,23 +204,16 @@ export const EFootballCard = ({
 
   // Card Shapes
   let cardPath = "M 80 15 Q 160 5 240 15 L 305 55 L 305 345 L 160 405 L 15 345 L 15 55 Z"; // Default eafc24
-  let photoClipPath = "M 160 425 L 15 335 L 15 55 L 80 15 L 80 -100 L 240 -100 L 240 15 L 305 55 L 305 335 Z";
-  
   if (cfg.cardShape === 'shield') {
     cardPath = "M 15 15 L 305 15 L 305 280 Q 160 440 15 280 Z";
-    photoClipPath = "M 160 460 L 15 300 L 15 15 L 15 -100 L 305 -100 L 305 15 L 305 300 Z";
   } else if (cfg.cardShape === 'classic') {
     cardPath = "M 35 15 L 285 15 Q 305 15 305 35 L 305 385 Q 305 405 285 405 L 35 405 Q 15 405 15 385 L 15 35 Q 15 15 35 15 Z";
-    photoClipPath = "M 15 405 Q 15 425 35 425 L 285 425 Q 305 425 305 405 L 305 -100 L 15 -100 Z";
   } else if (cfg.cardShape === 'notched') {
     cardPath = "M 45 15 L 275 15 L 305 45 L 305 375 L 275 405 L 45 405 L 15 375 L 15 45 Z";
-    photoClipPath = "M 15 375 L 15 45 L 45 15 L 45 -100 L 275 -100 L 275 15 L 305 45 L 305 375 L 275 405 L 45 405 Z";
   } else if (cfg.cardShape === 'hex') {
     cardPath = "M 160 15 L 305 80 L 270 380 L 160 415 L 50 380 L 15 80 Z";
-    photoClipPath = "M 160 415 L 50 380 L 15 80 L 15 -100 L 305 -100 L 305 80 L 270 380 Z";
   } else if (cfg.cardShape === 'cyber') {
     cardPath = "M 60 15 L 260 15 L 305 60 L 305 340 L 160 415 L 15 340 L 15 60 Z";
-    photoClipPath = "M 160 415 L 15 340 L 15 60 L 60 15 L 60 -100 L 260 -100 L 260 15 L 305 60 L 305 340 Z";
   }
 
   // Calculate vertical offset to ensure card is centered in 320x440 viewBox
@@ -182,6 +233,14 @@ export const EFootballCard = ({
     }
   };
   const visualOffsetY = centerVisual ? getCardShapeOffsetY(cfg.cardShape) : 0;
+  const imgBoxX = cfg.layoutImageX ?? 0;
+  const imgBoxY = cfg.layoutImageY ?? -10;
+  const imgBoxW = cfg.layoutImageW ?? 320;
+  const imgBoxH = cfg.layoutImageH ?? 320;
+  const fadeStartPct = cfg.layoutImageFadeY ?? 55;
+  const fadeEndPct = Math.min(fadeStartPct + 30, 100);
+  const photoCssMask = `linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,1) ${fadeStartPct}%, rgba(0,0,0,0) ${fadeEndPct}%, rgba(0,0,0,0) 100%)`;
+  const cardCssClip = getCardCssClipPath(cfg.cardShape, visualOffsetY, scale);
 
   return (
     <div
@@ -237,16 +296,17 @@ export const EFootballCard = ({
         </>
       )}
 
+      {/* ── LAYER 1: CARD BASE BACKGROUND & BORDER SVG ── */}
       <svg
-        ref={svgRef}
         viewBox="0 0 1280 1760"
         width={cardWidth}
         height={cardHeight}
         className="w-full h-full overflow-visible"
+        style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none' }}
       >
         <g transform={`scale(4)${visualOffsetY ? ` translate(0, ${visualOffsetY})` : ''}`}>
         <defs>
-          <path id={`card-shape-${idSuffix}`} d={cardPath} />
+          <path id={`card-bg-shape-${idSuffix}`} d={cardPath} />
 
           {/* Background Gradient */}
           <linearGradient id={`card-bg-grad-${idSuffix}`} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -268,6 +328,152 @@ export const EFootballCard = ({
             <stop offset="0%" stopColor="#ffffff" stopOpacity="0.4" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </radialGradient>
+
+          {/* Textures */}
+          <pattern id={`texture-geometric-${idSuffix}`} width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+            <polygon points="30,0 60,30 30,60 0,30" fill="rgba(255,255,255,0.03)" />
+            <polygon points="15,15 45,15 30,45" fill="rgba(0,0,0,0.02)" />
+          </pattern>
+          <pattern id={`texture-modern-${idSuffix}`} width="28" height="48" patternUnits="userSpaceOnUse" patternTransform="scale(0.8)">
+            <path d="M14 0 L28 8 L28 24 L14 32 L0 24 L0 8 Z M14 48 L28 40 L28 24 L14 32 L0 24 L0 40 Z" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+          </pattern>
+          <pattern id={`texture-organic-${idSuffix}`} width="100" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+            <path d="M0 20 Q25 0 50 20 T100 20" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+          </pattern>
+          <pattern id={`texture-circuit-${idSuffix}`} width="60" height="60" patternUnits="userSpaceOnUse">
+            <path d="M10 10 L30 10 L40 20 L40 50 M20 30 L50 30" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+            <circle cx="10" cy="10" r="2" fill="rgba(255,255,255,0.15)" />
+            <circle cx="40" cy="20" r="2" fill="rgba(255,255,255,0.15)" />
+            <circle cx="20" cy="30" r="2" fill="rgba(255,255,255,0.15)" />
+          </pattern>
+          <pattern id={`texture-carbon-${idSuffix}`} width="8" height="8" patternUnits="userSpaceOnUse">
+            <rect width="4" height="4" fill="rgba(255,255,255,0.03)" />
+            <rect x="4" y="4" width="4" height="4" fill="rgba(255,255,255,0.03)" />
+            <path d="M0 0 L4 4 M4 0 L0 4 M4 4 L8 8 M8 4 L4 8" stroke="rgba(0,0,0,0.1)" strokeWidth="0.5" />
+          </pattern>
+          <pattern id={`texture-halftone-${idSuffix}`} width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <circle cx="4" cy="4" r="1.5" fill="rgba(255,255,255,0.08)" />
+            <circle cx="12" cy="12" r="3" fill="rgba(255,255,255,0.08)" />
+          </pattern>
+          <pattern id={`texture-topo-${idSuffix}`} width="100" height="100" patternUnits="userSpaceOnUse">
+            <path d="M0 50 Q25 25 50 50 T100 50 M0 70 Q25 45 50 70 T100 70 M0 30 Q25 5 50 30 T100 30" fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
+            <path d="M30 0 Q55 25 30 50 T30 100" fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
+          </pattern>
+        </defs>
+
+        {/* 1. Base Card Shape Fill */}
+        <use href={`#card-bg-shape-${idSuffix}`} fill={`url(#card-bg-grad-${idSuffix})`} />
+
+        {/* 2. Textures based on Design Template */}
+        {(cfg?.frontSideDesign === 'geometric' || !cfg?.frontSideDesign) && (
+          <use href={`#card-bg-shape-${idSuffix}`} fill={`url(#texture-geometric-${idSuffix})`} />
+        )}
+        {cfg?.frontSideDesign === 'modern' && (
+          <use href={`#card-bg-shape-${idSuffix}`} fill={`url(#texture-modern-${idSuffix})`} />
+        )}
+        {cfg?.frontSideDesign === 'organic' && (
+          <use href={`#card-bg-shape-${idSuffix}`} fill={`url(#texture-organic-${idSuffix})`} />
+        )}
+        {cfg?.frontSideDesign === 'circuit' && (
+          <use href={`#card-bg-shape-${idSuffix}`} fill={`url(#texture-circuit-${idSuffix})`} />
+        )}
+        {cfg?.frontSideDesign === 'carbon' && (
+          <use href={`#card-bg-shape-${idSuffix}`} fill={`url(#texture-carbon-${idSuffix})`} />
+        )}
+        {cfg?.frontSideDesign === 'halftone' && (
+          <use href={`#card-bg-shape-${idSuffix}`} fill={`url(#texture-halftone-${idSuffix})`} />
+        )}
+        {cfg?.frontSideDesign === 'topo' && (
+          <use href={`#card-bg-shape-${idSuffix}`} fill={`url(#texture-topo-${idSuffix})`} />
+        )}
+
+        {/* 3. Outer Border */}
+        <use href={`#card-bg-shape-${idSuffix}`} fill="none" stroke={`url(#card-border-grad-${idSuffix})`} strokeWidth="4" />
+
+        {/* 4. Metallic Light Flare Overlay */}
+        <use href={`#card-bg-shape-${idSuffix}`} fill={`url(#flare-${idSuffix})`} style={{ mixBlendMode: 'overlay' }} />
+        </g>
+      </svg>
+
+      {/* ── LAYER 2: NATIVE HIDPI HTML PLAYER PORTRAIT (Bypasses SVG mask 1x blur completely) ── */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          zIndex: 2,
+          pointerEvents: 'none',
+          clipPath: cardCssClip,
+          WebkitClipPath: cardCssClip,
+          overflow: 'hidden',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            left: `${(imgBoxX / 320) * 100}%`,
+            top: `${((imgBoxY + visualOffsetY) / 440) * 100}%`,
+            width: `${(imgBoxW / 320) * 100}%`,
+            height: `${(imgBoxH / 440) * 100}%`,
+            maskImage: photoCssMask,
+            WebkitMaskImage: photoCssMask,
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              transform: `scale(${photoScale}) translate(${((photoOffsetX / Math.max(1, imgBoxW)) * 100).toFixed(3)}%, ${((photoOffsetY / Math.max(1, imgBoxH)) * 100).toFixed(3)}%)`,
+              transformOrigin: 'center center',
+            }}
+          >
+            <div
+              className={`
+                w-full h-full
+                ${effectsOn && cfg.fxPlayerParallax !== false ? 'spl-player-parallax' : ''}
+                ${effectsOn && cfg.fxPlayerGlow !== false ? 'spl-player-rim-glow' : ''}
+                ${effectsOn && cfg.fxPlayerHolo ? 'spl-player-holo' : ''}
+              `.trim()}
+              style={{ '--player-glow-color': cfg.border2 || '#f59e0b' }}
+            >
+              {heroImage ? (
+                <img
+                  src={heroImage}
+                  alt={name}
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    objectPosition: 'center top',
+                    display: 'block',
+                    imageRendering: 'auto',
+                  }}
+                />
+              ) : (
+                <svg viewBox={`0 0 ${imgBoxW} ${imgBoxH}`} className="w-full h-full" opacity="0.3">
+                  <circle cx={imgBoxW / 2} cy={imgBoxH / 2} r={imgBoxW * 0.2} fill={cfg.textDark} />
+                  <path d={`M${imgBoxW * 0.2} ${imgBoxH * 0.9} Q ${imgBoxW / 2} ${imgBoxH * 0.4} ${imgBoxW * 0.8} ${imgBoxH * 0.9} Z`} fill={cfg.textDark} />
+                </svg>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── LAYER 3: FOREGROUND TYPOGRAPHY, SHEEN, STATS & STUDIO OVERLAY SVG ── */}
+      <svg
+        ref={svgRef}
+        viewBox="0 0 1280 1760"
+        width={cardWidth}
+        height={cardHeight}
+        className="w-full h-full overflow-visible"
+        style={{ position: 'absolute', inset: 0, zIndex: 3, pointerEvents: isStudio ? 'auto' : 'none' }}
+      >
+        <g transform={`scale(4)${visualOffsetY ? ` translate(0, ${visualOffsetY})` : ''}`}>
+        <defs>
+          <path id={`card-shape-${idSuffix}`} d={cardPath} />
 
           {/* Dynamic Specular Sheen Beam */}
           <linearGradient id={`sheen-beam-${idSuffix}`} x1="0%" y1="0%" x2="100%" y2="0%">
@@ -369,147 +575,11 @@ export const EFootballCard = ({
             <stop offset="100%" stopColor="#ff4d4d" stopOpacity="0.25" />
           </linearGradient>
 
-          {/* Geometric Texture (Subtle triangles) */}
-          <pattern id={`texture-geometric-${idSuffix}`} width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
-            <polygon points="30,0 60,30 30,60 0,30" fill="rgba(255,255,255,0.03)" />
-            <polygon points="15,15 45,15 30,45" fill="rgba(0,0,0,0.02)" />
-          </pattern>
-
-          {/* Hexagon texture (Modern) */}
-          <pattern id={`texture-modern-${idSuffix}`} width="28" height="48" patternUnits="userSpaceOnUse" patternTransform="scale(0.8)">
-            <path d="M14 0 L28 8 L28 24 L14 32 L0 24 L0 8 Z M14 48 L28 40 L28 24 L14 32 L0 24 L0 40 Z" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
-          </pattern>
-
-          {/* Waves (Organic) */}
-          <pattern id={`texture-organic-${idSuffix}`} width="100" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
-            <path d="M0 20 Q25 0 50 20 T100 20" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
-          </pattern>
-
-          {/* Circuit Board (Circuit) */}
-          <pattern id={`texture-circuit-${idSuffix}`} width="60" height="60" patternUnits="userSpaceOnUse">
-            <path d="M10 10 L30 10 L40 20 L40 50 M20 30 L50 30" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
-            <circle cx="10" cy="10" r="2" fill="rgba(255,255,255,0.15)" />
-            <circle cx="40" cy="20" r="2" fill="rgba(255,255,255,0.15)" />
-            <circle cx="20" cy="30" r="2" fill="rgba(255,255,255,0.15)" />
-          </pattern>
-
-          {/* Carbon Fiber (Carbon) */}
-          <pattern id={`texture-carbon-${idSuffix}`} width="8" height="8" patternUnits="userSpaceOnUse">
-            <rect width="4" height="4" fill="rgba(255,255,255,0.03)" />
-            <rect x="4" y="4" width="4" height="4" fill="rgba(255,255,255,0.03)" />
-            <path d="M0 0 L4 4 M4 0 L0 4 M4 4 L8 8 M8 4 L4 8" stroke="rgba(0,0,0,0.1)" strokeWidth="0.5" />
-          </pattern>
-
-          {/* Halftone Dots (Halftone) */}
-          <pattern id={`texture-halftone-${idSuffix}`} width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <circle cx="4" cy="4" r="1.5" fill="rgba(255,255,255,0.08)" />
-            <circle cx="12" cy="12" r="3" fill="rgba(255,255,255,0.08)" />
-          </pattern>
-
-          {/* Topo Map (Topo) */}
-          <pattern id={`texture-topo-${idSuffix}`} width="100" height="100" patternUnits="userSpaceOnUse">
-            <path d="M0 50 Q25 25 50 50 T100 50 M0 70 Q25 45 50 70 T100 70 M0 30 Q25 5 50 30 T100 30" fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
-            <path d="M30 0 Q55 25 30 50 T30 100" fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
-          </pattern>
-
           {/* Inner Clip Path */}
           <clipPath id={`card-clip-${idSuffix}`}>
             <use href={`#card-shape-${idSuffix}`} />
           </clipPath>
-
-          {/* Photo Clip Path */}
-          <clipPath id={`photo-clip-${idSuffix}`}>
-            <path d={photoClipPath} />
-          </clipPath>
-
-
-          {/* Alpha mask for player photo (fades smoothly at the bottom) */}
-          <linearGradient id={`photo-fade-${idSuffix}`} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-            <stop offset={`${cfg.layoutImageFadeY ?? 55}%`} stopColor="#ffffff" stopOpacity="1" />
-            <stop offset={`${Math.min((cfg.layoutImageFadeY ?? 55) + 30, 100)}%`} stopColor="#ffffff" stopOpacity="0" />
-            <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-          </linearGradient>
-          <mask id={`photo-mask-${idSuffix}`} maskUnits="userSpaceOnUse" x="-100" y="-150" width="520" height="650">
-            <rect 
-              x={cfg.layoutImageX ?? 0} 
-              y={cfg.layoutImageY ?? -10} 
-              width={cfg.layoutImageW ?? 320} 
-              height={cfg.layoutImageH ?? 320} 
-              fill={`url(#photo-fade-${idSuffix})`} 
-            />
-          </mask>
         </defs>
-
-        {/* 1. Base Card Shape Fill */}
-        <use href={`#card-shape-${idSuffix}`} fill={`url(#card-bg-grad-${idSuffix})`} />
-        
-        {/* 2. Textures based on Design Template */}
-        {(cfg?.frontSideDesign === 'geometric' || !cfg?.frontSideDesign) && (
-          <use href={`#card-shape-${idSuffix}`} fill={`url(#texture-geometric-${idSuffix})`} />
-        )}
-        {cfg?.frontSideDesign === 'modern' && (
-          <use href={`#card-shape-${idSuffix}`} fill={`url(#texture-modern-${idSuffix})`} />
-        )}
-        {cfg?.frontSideDesign === 'organic' && (
-          <use href={`#card-shape-${idSuffix}`} fill={`url(#texture-organic-${idSuffix})`} />
-        )}
-        {cfg?.frontSideDesign === 'circuit' && (
-          <use href={`#card-shape-${idSuffix}`} fill={`url(#texture-circuit-${idSuffix})`} />
-        )}
-        {cfg?.frontSideDesign === 'carbon' && (
-          <use href={`#card-shape-${idSuffix}`} fill={`url(#texture-carbon-${idSuffix})`} />
-        )}
-        {cfg?.frontSideDesign === 'halftone' && (
-          <use href={`#card-shape-${idSuffix}`} fill={`url(#texture-halftone-${idSuffix})`} />
-        )}
-        {cfg?.frontSideDesign === 'topo' && (
-          <use href={`#card-shape-${idSuffix}`} fill={`url(#texture-topo-${idSuffix})`} />
-        )}
-        {/* 'minimal' has no internal texture */}
-
-        {/* 3. Outer Border */}
-        <use href={`#card-shape-${idSuffix}`} fill="none" stroke={`url(#card-border-grad-${idSuffix})`} strokeWidth="4" />
-        
-        {/* 4. Metallic Light Flare Overlay */}
-        <use href={`#card-shape-${idSuffix}`} fill={`url(#flare-${idSuffix})`} style={{ mixBlendMode: 'overlay' }} />
-
-        {/* PLAYER PHOTO (Using pure SVG mask, protected by 4x global scale) */}
-        <g clipPath={`url(#card-clip-${idSuffix})`} mask={`url(#photo-mask-${idSuffix})`}>
-          {/* Global Image Area Offset */}
-          <g transform={`translate(${cfg.layoutImageX ?? 0}, ${cfg.layoutImageY ?? -10})`}>
-            {/* Per-Player Image Alignment & Scale + Visual Effects */}
-            <g
-              transform={`translate(${(cfg.layoutImageW ?? 320) / 2}, ${(cfg.layoutImageH ?? 320) / 2}) scale(${photoScale}) translate(-${(cfg.layoutImageW ?? 320) / 2}, -${(cfg.layoutImageH ?? 320) / 2}) translate(${photoOffsetX}, ${photoOffsetY})`}
-            >
-              <g
-                className={`
-                  ${effectsOn && cfg.fxPlayerParallax !== false ? 'spl-player-parallax' : ''}
-                  ${effectsOn && cfg.fxPlayerGlow !== false ? 'spl-player-rim-glow' : ''}
-                  ${effectsOn && cfg.fxPlayerHolo ? 'spl-player-holo' : ''}
-                `.trim()}
-                style={{ '--player-glow-color': cfg.border2 || '#f59e0b', transformBox: 'fill-box' }}
-              >
-                {heroImage ? (
-                  <image
-                    href={heroImage}
-                    x="0"
-                    y="0"
-                    width={cfg.layoutImageW ?? 320}
-                    height={cfg.layoutImageH ?? 320}
-                    preserveAspectRatio="xMidYMin slice"
-                    style={{ imageRendering: 'auto' }}
-                  />
-                ) : (
-                  <g opacity="0.3">
-                    <circle cx={(cfg.layoutImageW ?? 320) / 2} cy={(cfg.layoutImageH ?? 320) / 2} r={(cfg.layoutImageW ?? 320) * 0.2} fill={cfg.textDark} />
-                    <path d={`M${(cfg.layoutImageW ?? 320) * 0.2} ${(cfg.layoutImageH ?? 320) * 0.9} Q ${(cfg.layoutImageW ?? 320) / 2} ${(cfg.layoutImageH ?? 320) * 0.4} ${(cfg.layoutImageW ?? 320) * 0.8} ${(cfg.layoutImageH ?? 320) * 0.9} Z`} fill={cfg.textDark} />
-                  </g>
-                )}
-              </g>
-            </g>
-          </g>
-        </g>
 
         {/* ── CARD SURFACE & TOP EFFECTS ── */}
         {effectsOn && (
