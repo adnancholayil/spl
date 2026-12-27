@@ -24,6 +24,8 @@ const getPosColor = (pos) => {
 export const Players = () => {
   const { players, teams, tournament, addPlayer, updatePlayer, deletePlayer, refreshData } = useTournament();
   const [filter, setFilter]         = useState('ALL');
+  const [positionFilter, setPositionFilter] = useState('ALL');
+  const [teamFilter, setTeamFilter] = useState('ALL');
   const [search, setSearch]         = useState('');
   const [viewMode, setViewMode]     = useState('table');
   const [showModal, setShowModal]   = useState(false);
@@ -96,10 +98,50 @@ export const Players = () => {
     age: '', height: '', preferredFoot: '', bio: '',
   });
 
+  const teamById = new Map(teams.map(t => [t.id, t]));
+  const availablePositions = Array.from(
+    new Set(players.map(p => (p.position || '').toUpperCase().trim()).filter(Boolean))
+  ).sort();
+
   const filtered = players.filter(p => {
     const matchFilter = filter === 'ALL' || p.status === filter;
-    const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
-    return matchFilter && matchSearch;
+    const posUpper = (p.position || '').toUpperCase().trim();
+    const matchPos = positionFilter === 'ALL' || posUpper === positionFilter;
+    const matchTeam =
+      teamFilter === 'ALL' ||
+      (teamFilter === 'UNASSIGNED' ? !p.teamId : p.teamId === teamFilter);
+
+    const query = search.trim().toLowerCase();
+    if (!query) return matchFilter && matchPos && matchTeam;
+
+    const team = p.teamId ? teamById.get(p.teamId) : null;
+    const numStr = String(p.number ?? '').trim();
+    const paddedNum = numStr ? numStr.padStart(2, '0') : '';
+    const searchableFields = [
+      p.name || '',
+      posUpper,
+      p.secondaryPosition || '',
+      p.category || '',
+      numStr,
+      paddedNum,
+      p.status || '',
+      team?.name || 'unassigned free agent',
+      team?.shortName || '',
+      team?.managerName || '',
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    const tokens = query.split(/\s+/).filter(Boolean);
+    const matchSearch = tokens.every(token => {
+      if (/^#\d+$/.test(token)) {
+        const numQuery = token.slice(1);
+        return numStr === numQuery || paddedNum === numQuery.padStart(2, '0') || numStr.startsWith(numQuery);
+      }
+      return searchableFields.includes(token);
+    });
+
+    return matchFilter && matchPos && matchTeam && matchSearch;
   });
 
   const handleOpen = (player = null) => {
@@ -174,7 +216,7 @@ export const Players = () => {
   const unsoldCount   = players.filter(p => p.status === 'UNSOLD').length;
 
   return (
-    <div className="p-3 sm:p-6 md:p-8 max-w-[1600px] mx-auto min-h-full overflow-y-auto pb-28 sm:pb-12">
+    <div className="w-full p-3 sm:p-6 md:p-8 min-h-full overflow-y-auto pb-28 sm:pb-12">
 
       {/* ── HEADER ── */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 pb-5 border-b border-[var(--border-subtle)]">
@@ -245,9 +287,9 @@ export const Players = () => {
       )}
 
       {/* ── FILTERS ── */}
-      <div className="flex flex-col md:flex-row gap-3 md:items-center justify-between mb-5 flex-wrap">
+      <div className="w-full flex flex-col lg:flex-row gap-3 lg:items-center justify-between mb-5">
         {/* Status tabs */}
-        <div className="flex flex-wrap gap-1.5 bg-[var(--spl-panel)] p-1.5 rounded-lg border border-[var(--border-subtle)]">
+        <div className="flex flex-wrap gap-1.5 bg-[var(--spl-panel)] p-1.5 rounded-lg border border-[var(--border-subtle)] shrink-0">
           {['ALL', 'UPCOMING', 'SOLD', 'UNSOLD'].map(f => (
             <button
               key={f}
@@ -266,7 +308,46 @@ export const Players = () => {
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-2.5 items-center">
+        <div className="flex-1 flex flex-wrap gap-2.5 items-center lg:justify-end">
+          {/* Position Filter */}
+          <select
+            value={positionFilter}
+            onChange={e => setPositionFilter(e.target.value)}
+            aria-label="Filter by position"
+            style={{
+              padding: '9px 12px',
+              background: 'var(--spl-panel)', border: '1px solid var(--border-default)',
+              borderRadius: 6, color: positionFilter === 'ALL' ? 'var(--text-secondary)' : '#fff',
+              fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', outline: 'none',
+              cursor: 'pointer',
+            }}
+          >
+            <option value="ALL">ALL POSITIONS</option>
+            {availablePositions.map(pos => (
+              <option key={pos} value={pos}>{pos}</option>
+            ))}
+          </select>
+
+          {/* Team Filter */}
+          <select
+            value={teamFilter}
+            onChange={e => setTeamFilter(e.target.value)}
+            aria-label="Filter by team"
+            style={{
+              padding: '9px 12px',
+              background: 'var(--spl-panel)', border: '1px solid var(--border-default)',
+              borderRadius: 6, color: teamFilter === 'ALL' ? 'var(--text-secondary)' : '#fff',
+              fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', outline: 'none',
+              cursor: 'pointer', maxWidth: 190,
+            }}
+          >
+            <option value="ALL">ALL TEAMS</option>
+            <option value="UNASSIGNED">UNASSIGNED</option>
+            {teams.map(t => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+          </select>
+
           {/* View toggle */}
           <div style={{ display: 'flex', background: 'var(--spl-panel)', borderRadius: 6, padding: 4, border: '1px solid var(--border-subtle)', gap: 4 }}>
             {[{ mode: 'table', Icon: List }, { mode: 'grid', Icon: Grid }].map(({ mode, Icon }) => (
@@ -287,7 +368,7 @@ export const Players = () => {
           </div>
 
           {/* Search */}
-          <div className="relative flex-1 sm:w-[280px] sm:flex-none">
+          <div className="relative flex-1 min-w-[210px] sm:max-w-[340px]">
             <Search className="w-4 h-4" style={{
               position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
               color: 'var(--text-muted)', pointerEvents: 'none',
@@ -296,15 +377,29 @@ export const Players = () => {
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Search players..."
+              placeholder="Search name, position, #no, team..."
               className="w-full"
               style={{
-                padding: '9px 14px 9px 38px',
+                padding: '9px 32px 9px 38px',
                 background: 'var(--spl-panel)', border: '1px solid var(--border-default)',
                 borderRadius: 6, color: 'var(--text-primary)',
                 fontFamily: 'var(--font-body)', fontSize: 13, outline: 'none',
               }}
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                title="Clear search"
+                style={{
+                  position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)',
+                  background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)',
+                  display: 'flex', padding: 4,
+                }}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
       </div>
