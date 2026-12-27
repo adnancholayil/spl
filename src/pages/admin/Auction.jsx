@@ -19,7 +19,7 @@ const getPosColor = (pos) => {
   const p = (pos || '').toUpperCase();
   if (p === 'GK')                                           return '#F59E0B'; // Amber
   if (['CB','LB','RB','LWB','RWB'].includes(p))             return '#3B82F6'; // Blue
-  if (['CM','DM','AM','CDM','CAM'].includes(p))             return '#10B981'; // Emerald
+  if (['CMF','CM','DM','AM','CDM','CAM'].includes(p))       return '#10B981'; // Emerald
   return '#EF4444'; // Red
 };
 

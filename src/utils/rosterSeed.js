@@ -120,7 +120,7 @@ export const SPL_2027_REGISTRATION_ROSTER = [
   { name: 'BILAL', aliases: ['bilal', 'bilal k'] },
 ];
 
-const OUTFIELD_POSITIONS = ['ST', 'LW', 'RW', 'AM', 'CM', 'DM', 'CAM', 'CDM', 'CB', 'LB', 'RB'];
+const OUTFIELD_POSITIONS = ['CB', 'CMF', 'CF', 'LW', 'RW'];
 
 function normalizePlayerKey(name = '') {
   return String(name)
@@ -132,7 +132,7 @@ function normalizePlayerKey(name = '') {
 
 function getCategoryForPosition(position) {
   if (['CB', 'LB', 'RB'].includes(position)) return 'Defender';
-  if (['AM', 'CM', 'DM', 'CAM', 'CDM'].includes(position)) return 'Midfielder';
+  if (['CMF', 'AM', 'CM', 'DM', 'CAM', 'CDM'].includes(position)) return 'Midfielder';
   return 'Forward';
 }
 
@@ -140,7 +140,7 @@ function getRatedOutfieldStats(position) {
   if (['CB', 'LB', 'RB'].includes(position)) {
     return { pac: 94, sho: 82, pas: 93, dri: 91, def: 98, phy: 97 };
   }
-  if (['AM', 'CM', 'DM', 'CAM', 'CDM'].includes(position)) {
+  if (['CMF', 'AM', 'CM', 'DM', 'CAM', 'CDM'].includes(position)) {
     return { pac: 95, sho: 93, pas: 98, dri: 97, def: 86, phy: 92 };
   }
   return { pac: 98, sho: 97, pas: 93, dri: 97, def: 62, phy: 91 };

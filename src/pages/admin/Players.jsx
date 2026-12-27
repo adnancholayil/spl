@@ -13,11 +13,30 @@ import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { compressImageDataUrl } from '../../utils/imageCompressor';
 import { ResolvedPlayerImage } from '../../services/playerMediaCache.jsx';
 
+const ALLOWED_POSITIONS = ['GK', 'CB', 'CMF', 'CF', 'LW', 'RW'];
+
+const normalizePosition = (pos) => {
+  const p = (pos || '').toUpperCase().trim();
+  if (ALLOWED_POSITIONS.includes(p)) return p;
+  if (['LB', 'RB', 'LWB', 'RWB', 'LCB', 'RCB', 'DEF'].includes(p)) return 'CB';
+  if (['CM', 'AM', 'DM', 'CDM', 'CAM', 'MID'].includes(p)) return 'CMF';
+  if (['ST', 'LF', 'RF', 'FWD'].includes(p)) return 'CF';
+  return 'CF';
+};
+
+const getCategoryForPosition = (pos) => {
+  const p = (pos || '').toUpperCase().trim();
+  if (p === 'GK') return 'Goalkeeper';
+  if (['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(p)) return 'Defender';
+  if (['CMF', 'CM', 'DM', 'AM', 'CDM', 'CAM'].includes(p)) return 'Midfielder';
+  return 'Forward';
+};
+
 const getPosColor = (pos) => {
   const p = (pos || '').toUpperCase();
   if (p === 'GK') return '#F59E0B';
   if (['CB','LB','RB','LWB','RWB'].includes(p)) return '#3B82F6';
-  if (['CM','DM','AM','CDM','CAM'].includes(p)) return '#22C55E';
+  if (['CMF','CM','DM','AM','CDM','CAM'].includes(p)) return '#22C55E';
   return '#EF4444';
 };
 
@@ -94,14 +113,12 @@ export const Players = () => {
     }
   };
   const [formData, setFormData]     = useState({
-    name: '', number: '', position: 'ST', basePrice: 500, category: 'Forward', photoUrl: '', presentationPng: '', photoScale: 1, photoOffsetX: 0, photoOffsetY: 0,
+    name: '', number: '', position: 'CF', overallRating: 97, basePrice: 500, category: 'Forward', photoUrl: '', presentationPng: '', photoScale: 1, photoOffsetX: 0, photoOffsetY: 0,
     age: '', height: '', preferredFoot: '', bio: '',
   });
 
   const teamById = new Map(teams.map(t => [t.id, t]));
-  const availablePositions = Array.from(
-    new Set(players.map(p => (p.position || '').toUpperCase().trim()).filter(Boolean))
-  ).sort();
+  const availablePositions = ALLOWED_POSITIONS;
 
   const filtered = players.filter(p => {
     const matchFilter = filter === 'ALL' || p.status === filter;
@@ -117,11 +134,13 @@ export const Players = () => {
     const team = p.teamId ? teamById.get(p.teamId) : null;
     const numStr = String(p.number ?? '').trim();
     const paddedNum = numStr ? numStr.padStart(2, '0') : '';
+    const ovrStr = String(p.overallRating ?? p.rating ?? p.ovr ?? '').trim();
     const searchableFields = [
       p.name || '',
       posUpper,
       p.secondaryPosition || '',
       p.category || '',
+      ovrStr,
       numStr,
       paddedNum,
       p.status || '',
@@ -149,6 +168,8 @@ export const Players = () => {
       setEditingPlayer(player);
       setFormData({
         ...player,
+        position: normalizePosition(player.position),
+        overallRating: player.overallRating ?? player.rating ?? player.ovr ?? 97,
         photoUrl: player.photoUrl || '',
         presentationPng: player.presentationPng || '',
         photoScale: player.photoScale || 1,
@@ -164,7 +185,8 @@ export const Players = () => {
       setFormData({
         name: '',
         number: `${players.length + 1}`,
-        position: 'ST',
+        position: 'CF',
+        overallRating: 97,
         basePrice: tournament?.minBid || 500,
         category: 'Forward',
         photoUrl: '',
@@ -184,6 +206,11 @@ export const Players = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const finalData = { ...formData };
+    const parsedRating = Math.max(1, Math.min(99, parseInt(finalData.overallRating, 10) || 97));
+    finalData.overallRating = parsedRating;
+    finalData.rating = parsedRating;
+    finalData.position = normalizePosition(finalData.position);
+    finalData.category = getCategoryForPosition(finalData.position);
 
     // Optimize oversized base64 images cleanly while enhancing low-res cutouts (stored safely in IndexedDB)
     if (finalData.photoUrl && finalData.photoUrl.startsWith('data:image') && finalData.photoUrl.length > 650000) {
@@ -502,7 +529,7 @@ export const Players = () => {
                             {player.name}
                           </div>
                           <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                            #{String(player.number || '10').padStart(2, '0')}
+                            #{String(player.number || '10').padStart(2, '0')} · {player.overallRating ?? player.rating ?? player.ovr ?? 97} OVR
                           </div>
                         </div>
                       </div>
@@ -626,6 +653,7 @@ export const Players = () => {
                   onChangePhotoOffsetY={newY => setFormData(prev => ({ ...prev, photoOffsetY: newY }))}
                   playerName={formData.name}
                   playerPosition={formData.position}
+                  playerRating={formData.overallRating}
                 />
               </div>
 
@@ -674,26 +702,52 @@ export const Players = () => {
                         className="input-field" 
                         style={{ padding: '8px 12px' }}
                       >
-                        {['ST','LW','RW','AM','CM','DM','CAM','CDM','CB','LB','RB','GK'].map(p => (
+                        {ALLOWED_POSITIONS.map(p => (
                           <option key={p} value={p}>{p}</option>
                         ))}
                       </select>
                     </div>
                   </div>
 
-                  {/* Base Price */}
-                  <div>
-                    <label style={{ fontFamily: 'var(--font-display)', fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.2em', display: 'block', marginBottom: 5 }}>
-                      BASE PRICE ({tournament?.currency || '$'})
-                    </label>
-                    <input 
-                      type="number" 
-                      value={formData.basePrice} 
-                      onChange={e => setFormData({ ...formData, basePrice: parseInt(e.target.value, 10) || 0 })} 
-                      required 
-                      className="input-field" 
-                      style={{ padding: '8px 12px' }} 
-                    />
+                  {/* Rating & Base Price */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <div>
+                      <label style={{ fontFamily: 'var(--font-display)', fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.2em', display: 'block', marginBottom: 5 }}>
+                        RATING (1–99)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={99}
+                        value={formData.overallRating}
+                        onChange={e => {
+                          const raw = e.target.value;
+                          if (raw === '') {
+                            setFormData({ ...formData, overallRating: '' });
+                            return;
+                          }
+                          const num = Math.max(1, Math.min(99, parseInt(raw, 10) || 1));
+                          setFormData({ ...formData, overallRating: num });
+                        }}
+                        required
+                        placeholder="97"
+                        className="input-field"
+                        style={{ padding: '8px 12px' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontFamily: 'var(--font-display)', fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.2em', display: 'block', marginBottom: 5 }}>
+                        BASE PRICE ({tournament?.currency || '$'})
+                      </label>
+                      <input 
+                        type="number" 
+                        value={formData.basePrice} 
+                        onChange={e => setFormData({ ...formData, basePrice: parseInt(e.target.value, 10) || 0 })} 
+                        required 
+                        className="input-field" 
+                        style={{ padding: '8px 12px' }} 
+                      />
+                    </div>
                   </div>
 
                   {/* Optional Attributes: Age, Height, Foot */}

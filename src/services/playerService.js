@@ -88,10 +88,10 @@ export const playerService = {
           const upperPos = position.toUpperCase().trim();
           imported.push({
             name: name.trim(),
-            position: upperPos || 'ST',
+            position: upperPos || 'CF',
             basePrice: isNaN(basePrice) ? 500 : basePrice,
             number: isNaN(number) ? (i + 1) : number,
-            category: upperPos.includes('GK') ? 'Goalkeeper' : (upperPos.includes('CB') || upperPos.includes('LB') || upperPos.includes('RB') || upperPos.includes('DEF')) ? 'Defender' : (upperPos.includes('CM') || upperPos.includes('CAM') || upperPos.includes('CDM') || upperPos.includes('MID')) ? 'Midfielder' : 'Forward'
+            category: upperPos.includes('GK') ? 'Goalkeeper' : (upperPos.includes('CB') || upperPos.includes('LB') || upperPos.includes('RB') || upperPos.includes('DEF')) ? 'Defender' : (upperPos.includes('CMF') || upperPos.includes('CM') || upperPos.includes('CAM') || upperPos.includes('CDM') || upperPos.includes('MID')) ? 'Midfielder' : 'Forward'
           });
         }
       }
@@ -105,8 +105,10 @@ export const playerService = {
       id: `p-${Date.now()}-${idx}`,
       name: p.name,
       number: p.number || (idx + 1),
-      position: p.position || 'ST',
+      position: p.position || 'CF',
       basePrice: p.basePrice || 500,
+      overallRating: p.overallRating || p.rating || 97,
+      rating: p.overallRating || p.rating || 97,
       category: p.category || 'Forward',
       shortBio: p.shortBio || 'Recruited for tournament squad.',
       photoUrl: p.photoUrl || createRealisticPlayerPortrait(p.name, p.position || 'ST'),

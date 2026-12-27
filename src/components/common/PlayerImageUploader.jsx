@@ -20,7 +20,8 @@ export const PlayerImageUploader = ({
   onChangePhotoOffsetY,
   onChange,
   playerName = 'Player',
-  playerPosition = 'ST'
+  playerPosition = 'CF',
+  playerRating = 97
 }) => {
   const [scale, setScale] = useState(photoScale || 1);
   const [offsetX, setOffsetX] = useState(photoOffsetX || 0);
@@ -129,7 +130,9 @@ export const PlayerImageUploader = ({
             <EFootballCard 
               player={{
                 name: playerName || 'Preview',
-                position: playerPosition || 'ST',
+                position: playerPosition || 'CF',
+                overallRating: Number(playerRating) || 97,
+                rating: Number(playerRating) || 97,
                 photoUrl: photoUrl,
                 photoScale: scale,
                 photoOffsetX: offsetX,
