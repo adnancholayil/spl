@@ -4,7 +4,7 @@ import { formatCurrency } from '../../utils/currency';
 import { EFootballCard } from '../../components/common/EFootballCard';
 import { PlayerCardShowcase } from '../../components/projector/PlayerCardShowcase';
 import { PlayerImageUploader } from '../../components/common/PlayerImageUploader';
-import { Plus, Edit2, Trash2, X, Search, Grid, List, Upload, Eye, Zap, Download } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Search, Grid, List, Upload, Eye, Zap, Download, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { downloadAllPlayerCardsZip, downloadSinglePlayerCard } from '../../utils/cardExporter';
 import { playerService } from '../../services/playerService';
 import { storageService } from '../../services/storageService';
@@ -40,11 +40,18 @@ const getPosColor = (pos) => {
   return '#EF4444';
 };
 
+const getPlayerRatingValue = (player) => {
+  const raw = player?.overallRating ?? player?.rating ?? player?.ovr;
+  const num = Number(raw);
+  return Number.isFinite(num) && num > 0 ? num : 97;
+};
+
 export const Players = () => {
   const { players, teams, tournament, addPlayer, updatePlayer, deletePlayer, refreshData } = useTournament();
   const [filter, setFilter]         = useState('ALL');
   const [positionFilter, setPositionFilter] = useState('ALL');
   const [teamFilter, setTeamFilter] = useState('ALL');
+  const [sortBy, setSortBy]         = useState('DEFAULT');
   const [search, setSearch]         = useState('');
   const [viewMode, setViewMode]     = useState('table');
   const [showModal, setShowModal]   = useState(false);
@@ -162,6 +169,20 @@ export const Players = () => {
 
     return matchFilter && matchPos && matchTeam && matchSearch;
   });
+
+  const sortedPlayers =
+    sortBy === 'DEFAULT'
+      ? filtered
+      : [...filtered].sort((a, b) => {
+          const diff = getPlayerRatingValue(b) - getPlayerRatingValue(a);
+          return sortBy === 'RATING_DESC' ? diff : -diff;
+        });
+
+  const cycleRatingSort = () => {
+    setSortBy(prev =>
+      prev === 'RATING_DESC' ? 'RATING_ASC' : prev === 'RATING_ASC' ? 'DEFAULT' : 'RATING_DESC'
+    );
+  };
 
   const handleOpen = (player = null) => {
     if (player) {
@@ -375,6 +396,24 @@ export const Players = () => {
             ))}
           </select>
 
+          {/* Rating Sort */}
+          <select
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value)}
+            aria-label="Sort players by rating"
+            style={{
+              padding: '9px 12px',
+              background: 'var(--spl-panel)', border: `1px solid ${sortBy !== 'DEFAULT' ? 'rgba(245, 158, 11, 0.5)' : 'var(--border-default)'}`,
+              borderRadius: 6, color: sortBy === 'DEFAULT' ? 'var(--text-secondary)' : 'var(--spl-gold-light)',
+              fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', outline: 'none',
+              cursor: 'pointer',
+            }}
+          >
+            <option value="DEFAULT">SORT: DEFAULT</option>
+            <option value="RATING_DESC">RATING: HIGH → LOW</option>
+            <option value="RATING_ASC">RATING: LOW → HIGH</option>
+          </select>
+
           {/* View toggle */}
           <div style={{ display: 'flex', background: 'var(--spl-panel)', borderRadius: 6, padding: 4, border: '1px solid var(--border-subtle)', gap: 4 }}>
             {[{ mode: 'table', Icon: List }, { mode: 'grid', Icon: Grid }].map(({ mode, Icon }) => (
@@ -434,7 +473,7 @@ export const Players = () => {
       {/* ── GRID VIEW ── */}
       {viewMode === 'grid' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 250px), 1fr))', gap: 20, justifyItems: 'center' }}>
-          {filtered.length > 0 ? filtered.map(player => {
+          {sortedPlayers.length > 0 ? sortedPlayers.map(player => {
             const team = teams.find(t => t.id === player.teamId);
             return (
               <div key={player.id} style={{ position: 'relative', width: '100%', maxWidth: 300, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
@@ -481,10 +520,36 @@ export const Players = () => {
       {/* ── TABLE VIEW ── */}
       {viewMode === 'table' && (
         <div className="w-full overflow-x-auto bg-[var(--spl-panel)] border border-[var(--border-subtle)] rounded-xl">
-          <table style={{ width: '100%', minWidth: 680, borderCollapse: 'collapse' }}>
+          <table style={{ width: '100%', minWidth: 740, borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-default)', background: 'var(--spl-elevated)' }}>
-                {['Player', 'Position', 'Base Price', 'Status', 'Team', 'Actions'].map(h => (
+                {['Player', 'Position'].map(h => (
+                  <th key={h} style={{
+                    padding: '14px 18px', textAlign: 'left',
+                    fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700,
+                    color: 'var(--text-secondary)', letterSpacing: '0.15em', textTransform: 'uppercase',
+                  }}>
+                    {h}
+                  </th>
+                ))}
+                <th
+                  onClick={cycleRatingSort}
+                  title="Click to sort by Rating (High to Low / Low to High)"
+                  style={{
+                    padding: '14px 18px', textAlign: 'left', cursor: 'pointer', userSelect: 'none',
+                    fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700,
+                    color: sortBy !== 'DEFAULT' ? 'var(--spl-gold-light)' : 'var(--text-secondary)',
+                    letterSpacing: '0.15em', textTransform: 'uppercase',
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <span>Rating</span>
+                    {sortBy === 'RATING_DESC' && <ArrowDown className="w-3.5 h-3.5" />}
+                    {sortBy === 'RATING_ASC' && <ArrowUp className="w-3.5 h-3.5" />}
+                    {sortBy === 'DEFAULT' && <ArrowUpDown className="w-3.5 h-3.5 opacity-60" />}
+                  </span>
+                </th>
+                {['Base Price', 'Status', 'Team', 'Actions'].map(h => (
                   <th key={h} style={{
                     padding: '14px 18px', textAlign: 'left',
                     fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700,
@@ -496,14 +561,15 @@ export const Players = () => {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((player, i) => {
+              {sortedPlayers.map((player, i) => {
                 const team = teams.find(t => t.id === player.teamId);
                 const posColor = getPosColor(player.position);
+                const playerRating = getPlayerRatingValue(player);
                 return (
                   <tr
                     key={player.id}
                     style={{
-                      borderBottom: i < filtered.length - 1 ? '1px solid var(--border-subtle)' : 'none',
+                      borderBottom: i < sortedPlayers.length - 1 ? '1px solid var(--border-subtle)' : 'none',
                       transition: 'background 0.12s',
                     }}
                     onMouseEnter={e => e.currentTarget.style.background = 'var(--spl-elevated)'}
@@ -543,7 +609,20 @@ export const Players = () => {
                         fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700,
                         color: posColor, letterSpacing: '0.08em',
                       }}>
-                        {(player.position || 'ST').toUpperCase()}
+                        {(player.position || 'CF').toUpperCase()}
+                      </span>
+                    </td>
+
+                    {/* Rating */}
+                    <td style={{ padding: '14px 18px' }}>
+                      <span style={{
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        minWidth: 38, padding: '3px 8px', borderRadius: 5,
+                        background: 'rgba(245, 158, 11, 0.14)', border: '1px solid rgba(245, 158, 11, 0.35)',
+                        fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 800,
+                        color: 'var(--spl-gold-light)', letterSpacing: '0.05em',
+                      }}>
+                        {playerRating}
                       </span>
                     </td>
 
@@ -597,9 +676,9 @@ export const Players = () => {
                   </tr>
                 );
               })}
-              {filtered.length === 0 && (
+              {sortedPlayers.length === 0 && (
                 <tr>
-                  <td colSpan={6} style={{ padding: '50px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: 14, color: 'var(--text-muted)', letterSpacing: '0.15em' }}>
+                  <td colSpan={7} style={{ padding: '50px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: 14, color: 'var(--text-muted)', letterSpacing: '0.15em' }}>
                     NO PLAYERS FOUND
                   </td>
                 </tr>

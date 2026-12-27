@@ -1,7 +1,11 @@
 // Offline Persistence Engine — SPL Auction Platform
 import { createRealisticPlayerPortrait, createTeamLogoSvg } from '../utils/fifaPlayerGenerator';
 import { broadcastBus } from '../utils/broadcastChannel';
-import { buildCustomRosterPlayers, buildMissing2027Players } from '../utils/rosterSeed';
+import {
+  buildCustomRosterPlayers,
+  buildMissing2027Players,
+  applySequentialRatingsFromRow11
+} from '../utils/rosterSeed';
 import { savePlayerMediaDataUrl } from './playerMediaCache.jsx';
 
 const KEYS = {
@@ -19,6 +23,7 @@ const KEYS = {
   DEMO_WIPED:       'spl_demo_cleared_wipe_v2',
   CUSTOM_ROSTER_SEED: 'spl_custom_roster_seeded_2026_12_13_v1',
   REG_2027_MISSING_SEED: 'spl_reg_2027_missing_seeded_2026_12_26_v1',
+  RATING_SEQ_11_SEED: 'spl_rating_seq_11_from_row11_2026_12_27_v1',
   AUDIO_MUTED:      'spl_audio_muted'
 };
 
@@ -238,6 +243,15 @@ export const storageService = {
         this.savePlayers([...existingPlayers, ...missingPlayers]);
       }
       localStorage.setItem(KEYS.REG_2027_MISSING_SEED, 'true');
+    }
+
+    if (!localStorage.getItem(KEYS.RATING_SEQ_11_SEED)) {
+      const existingPlayers = JSON.parse(localStorage.getItem(KEYS.PLAYERS) || '[]');
+      const { players: ratedPlayers, changed } = applySequentialRatingsFromRow11(existingPlayers);
+      if (changed) {
+        this.savePlayers(ratedPlayers);
+      }
+      localStorage.setItem(KEYS.RATING_SEQ_11_SEED, 'true');
     }
   },
 

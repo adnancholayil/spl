@@ -161,9 +161,10 @@ function buildShuffledJerseyPool(existingPlayers = []) {
   return available;
 }
 
-function createSeedPlayerObject(name, number, id) {
+function createSeedPlayerObject(name, number, id, ratingOverride = 97) {
   const position = OUTFIELD_POSITIONS[Math.floor(Math.random() * OUTFIELD_POSITIONS.length)];
   const category = getCategoryForPosition(position);
+  const clampedRating = Math.max(1, Math.min(99, Number(ratingOverride) || 97));
 
   return {
     id,
@@ -171,8 +172,8 @@ function createSeedPlayerObject(name, number, id) {
     number,
     position,
     basePrice: 1,
-    overallRating: 97,
-    rating: 97,
+    overallRating: clampedRating,
+    rating: clampedRating,
     age: 22,
     category,
     stats: getRatedOutfieldStats(position),
@@ -195,7 +196,9 @@ export function buildCustomRosterPlayers(existingPlayers = []) {
   return CUSTOM_ROSTER_NAMES.map((rawName, idx) => {
     const name = rawName.trim();
     const number = jerseyPool[idx] ?? ((idx % 99) + 1);
-    return createSeedPlayerObject(name, number, `p-roster-${stamp}-${idx}`);
+    const totalIndex = existingPlayers.length + idx;
+    const rating = totalIndex >= 10 ? Math.min(99, totalIndex + 1) : 97;
+    return createSeedPlayerObject(name, number, `p-roster-${stamp}-${idx}`, rating);
   });
 }
 
@@ -215,8 +218,38 @@ export function buildMissing2027Players(existingPlayers = []) {
 
     existingKeys.add(normalizePlayerKey(entry.name));
     const number = jerseyPool[created.length] ?? ((created.length % 99) + 1);
-    created.push(createSeedPlayerObject(entry.name, number, `p-reg2027-${stamp}-${created.length}`));
+    const totalIndex = existingPlayers.length + created.length;
+    const rating = totalIndex >= 10 ? Math.min(99, totalIndex + 1) : 97;
+    created.push(createSeedPlayerObject(entry.name, number, `p-reg2027-${stamp}-${created.length}`, rating));
   }
 
   return created;
+}
+
+/**
+ * Keeps the first 10 players untouched (at 97) and assigns sequential ratings
+ * starting from 11 (11, 12, 13...) for all remaining 97-rated players.
+ */
+export function applySequentialRatingsFromRow11(players = []) {
+  if (!Array.isArray(players) || players.length <= 10) {
+    return { players, changed: false };
+  }
+
+  let nextRating = 11;
+  let changed = false;
+
+  const updated = players.map((p, idx) => {
+    if (idx < 10) return p;
+    const current = Number(p?.overallRating ?? p?.rating ?? p?.ovr ?? 97);
+    if (current !== 97) return p;
+    const assigned = Math.min(99, nextRating++);
+    changed = true;
+    return {
+      ...p,
+      overallRating: assigned,
+      rating: assigned,
+    };
+  });
+
+  return { players: updated, changed };
 }
