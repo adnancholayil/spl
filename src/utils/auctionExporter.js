@@ -306,6 +306,17 @@ function resolveHttpPhotoUrl(photoUrl) {
   return /^https?:\/\//i.test(str) ? str : '';
 }
 
+function resolvePositionCategory(pos, fallbackCategory) {
+  const p = String(pos || '').toUpperCase().trim();
+  if (p === 'GK' || p.includes('GOALKEEPER')) return 'Goalkeeper';
+  if (['CB', 'LB', 'RB', 'LWB', 'RWB', 'LCB', 'RCB'].includes(p) || p.includes('DEF')) return 'Defender';
+  if (['CMF', 'CM', 'AM', 'DM', 'CDM', 'CAM', 'LM', 'RM'].includes(p) || p.includes('MID')) return 'Midfielder';
+  if (['CF', 'LW', 'RW', 'ST', 'LF', 'RF', 'SS'].includes(p) || p.includes('FORW') || p.includes('ATT')) return 'Forward';
+  const cat = String(fallbackCategory || '').trim();
+  if (['Goalkeeper', 'Defender', 'Midfielder', 'Forward'].includes(cat)) return cat;
+  return 'Forward';
+}
+
 function formatCompactPlayerId(rawId, idx, usedIds) {
   const raw = String(rawId || '').trim();
   let candidate = /^[A-Za-z0-9_-]{1,20}$/.test(raw)
@@ -340,6 +351,7 @@ export function buildExportDatasets({ tournament = {}, teams = [], players = [],
     'Name',
     'Jersey #',
     'Position',
+    'Tactical Role',
     'Secondary Position',
     'Category',
     'OVR Rating',
@@ -374,15 +386,18 @@ export function buildExportDatasets({ tournament = {}, teams = [], players = [],
     const soldPrice = p.status === 'SOLD' ? Number(p.soldPrice) || 0 : 0;
     const stats = p.stats || {};
     const exportId = formatCompactPlayerId(p.id, idx, usedPlayerIds);
+    const positionRole = resolvePositionCategory(p.position, p.category);
+    const secondaryRole = p.secondaryPosition ? resolvePositionCategory(p.secondaryPosition) : '';
 
     return [
       idx + 1,
       exportId,
       p.name || '',
       p.number !== undefined && p.number !== '' ? Number(p.number) || String(p.number) : '',
-      (p.position || 'ST').toUpperCase(),
-      p.secondaryPosition ? String(p.secondaryPosition).toUpperCase() : '',
-      p.category || '',
+      positionRole,
+      (p.position || 'CF').toUpperCase(),
+      secondaryRole,
+      positionRole,
       resolvePlayerOvr(p),
       p.status || 'UPCOMING',
       club ? club.name : 'Unassigned',

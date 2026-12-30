@@ -86,12 +86,18 @@ export const playerService = {
 
         if (name && name.trim() !== '') {
           const upperPos = position.toUpperCase().trim();
+          const normalizedPos =
+            upperPos === 'GOALKEEPER' ? 'GK' :
+            upperPos === 'DEFENDER' ? 'CB' :
+            upperPos === 'MIDFIELDER' ? 'CMF' :
+            upperPos === 'FORWARD' ? 'CF' :
+            (upperPos || 'CF');
           imported.push({
             name: name.trim(),
-            position: upperPos || 'CF',
+            position: normalizedPos,
             basePrice: isNaN(basePrice) ? 500 : basePrice,
             number: isNaN(number) ? (i + 1) : number,
-            category: upperPos.includes('GK') ? 'Goalkeeper' : (upperPos.includes('CB') || upperPos.includes('LB') || upperPos.includes('RB') || upperPos.includes('DEF')) ? 'Defender' : (upperPos.includes('CMF') || upperPos.includes('CM') || upperPos.includes('CAM') || upperPos.includes('CDM') || upperPos.includes('MID')) ? 'Midfielder' : 'Forward'
+            category: normalizedPos.includes('GK') ? 'Goalkeeper' : (normalizedPos.includes('CB') || normalizedPos.includes('LB') || normalizedPos.includes('RB') || normalizedPos.includes('DEF')) ? 'Defender' : (normalizedPos.includes('CMF') || normalizedPos.includes('CM') || normalizedPos.includes('CAM') || normalizedPos.includes('CDM') || normalizedPos.includes('MID')) ? 'Midfielder' : 'Forward'
           });
         }
       }
