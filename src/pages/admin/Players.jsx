@@ -4,7 +4,7 @@ import { formatCurrency } from '../../utils/currency';
 import { EFootballCard } from '../../components/common/EFootballCard';
 import { PlayerCardShowcase } from '../../components/projector/PlayerCardShowcase';
 import { PlayerImageUploader } from '../../components/common/PlayerImageUploader';
-import { Plus, Edit2, Trash2, X, Search, Grid, List, Upload, Eye, Zap, Download, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Search, Grid, List, Upload, Eye, Zap, Download, ArrowUpDown, ArrowUp, ArrowDown, CheckSquare, Square } from 'lucide-react';
 import { downloadAllPlayerCardsZip, downloadSinglePlayerCard } from '../../utils/cardExporter';
 import { playerService } from '../../services/playerService';
 import { storageService } from '../../services/storageService';
@@ -63,15 +63,19 @@ export const Players = () => {
   const [alertState, setAlertState] = useState(null);
   const [exportProgress, setExportProgress] = useState(null);
   const [isDownloadingSingle, setIsDownloadingSingle] = useState(false);
+  const [selectedPlayerIds, setSelectedPlayerIds] = useState([]);
   const exportAbortRef = useRef(null);
 
-  const handleDownloadAllCardsZip = async () => {
-    if (!players.length || exportProgress) return;
+  const selectedIdSet = new Set(selectedPlayerIds);
+  const selectedPlayers = players.filter(p => selectedIdSet.has(p.id));
+
+  const runZipExport = async (targetPlayers, titlePrefix = 'Cards') => {
+    if (!targetPlayers.length || exportProgress) return;
     const controller = new AbortController();
     exportAbortRef.current = controller;
-    setExportProgress({ current: 0, total: players.length, playerName: 'Preparing fonts & textures...' });
+    setExportProgress({ current: 0, total: targetPlayers.length, playerName: 'Preparing fonts & textures...' });
     try {
-      const result = await downloadAllPlayerCardsZip(players, {
+      const result = await downloadAllPlayerCardsZip(targetPlayers, {
         tournament,
         teams,
         signal: controller.signal,
@@ -80,8 +84,8 @@ export const Players = () => {
       const sizeMb = (result.sizeBytes / (1024 * 1024)).toFixed(1);
       setExportProgress(null);
       setAlertState({
-        title: 'Cards Export Complete',
-        message: `Successfully packaged ${result.count} HD player cards (${sizeMb} MB) into a ZIP archive.`,
+        title: `${titlePrefix} Export Complete`,
+        message: `Successfully packaged ${result.count} HD player card${result.count === 1 ? '' : 's'} (${sizeMb} MB) into a ZIP archive.`,
         type: 'info',
       });
     } catch (err) {
@@ -96,6 +100,17 @@ export const Players = () => {
     } finally {
       exportAbortRef.current = null;
     }
+  };
+
+  const handleDownloadAllCardsZip = () => runZipExport(players, 'All Cards');
+
+  const handleDownloadSelectedCards = async () => {
+    if (selectedPlayers.length === 0) return;
+    if (selectedPlayers.length === 1) {
+      await handleDownloadSingleCard(selectedPlayers[0]);
+      return;
+    }
+    await runZipExport(selectedPlayers, 'Selected Cards');
   };
 
   const handleCancelExport = () => {
@@ -183,6 +198,28 @@ export const Players = () => {
       prev === 'RATING_DESC' ? 'RATING_ASC' : prev === 'RATING_ASC' ? 'DEFAULT' : 'RATING_DESC'
     );
   };
+
+  const visibleSelectedCount = sortedPlayers.filter(p => selectedIdSet.has(p.id)).length;
+  const allVisibleSelected = sortedPlayers.length > 0 && visibleSelectedCount === sortedPlayers.length;
+
+  const toggleSelectPlayer = (playerId) => {
+    setSelectedPlayerIds(prev =>
+      prev.includes(playerId) ? prev.filter(id => id !== playerId) : [...prev, playerId]
+    );
+  };
+
+  const toggleSelectAllVisible = () => {
+    if (sortedPlayers.length === 0) return;
+    const visibleIds = sortedPlayers.map(p => p.id);
+    if (allVisibleSelected) {
+      const visibleSet = new Set(visibleIds);
+      setSelectedPlayerIds(prev => prev.filter(id => !visibleSet.has(id)));
+    } else {
+      setSelectedPlayerIds(prev => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
+
+  const clearSelectedPlayers = () => setSelectedPlayerIds([]);
 
   const handleOpen = (player = null) => {
     if (player) {
@@ -292,14 +329,27 @@ export const Players = () => {
 
         <div className="flex flex-wrap gap-2.5 items-center">
           <button
-            onClick={handleDownloadAllCardsZip}
-            disabled={players.length === 0 || !!exportProgress}
+            onClick={selectedPlayers.length > 0 ? handleDownloadSelectedCards : handleDownloadAllCardsZip}
+            disabled={players.length === 0 || !!exportProgress || isDownloadingSingle}
             className="btn-ghost flex-1 sm:flex-none justify-center"
-            style={{ padding: '10px 18px', fontSize: 13, gap: 8, opacity: players.length === 0 ? 0.5 : 1 }}
-            title="Download all players' HD card images as a ZIP file"
+            style={{
+              padding: '10px 18px',
+              fontSize: 13,
+              gap: 8,
+              opacity: players.length === 0 ? 0.5 : 1,
+              borderColor: selectedPlayers.length > 0 ? 'rgba(56, 189, 248, 0.5)' : undefined,
+              color: selectedPlayers.length > 0 ? '#7DD3FC' : undefined,
+            }}
+            title={selectedPlayers.length > 0 ? 'Download selected player cards' : "Download all players' HD card images as a ZIP file"}
           >
             <Download className="w-4 h-4" />
-            {exportProgress ? `Exporting ${exportProgress.current}/${exportProgress.total}...` : 'Download Cards (.zip)'}
+            {exportProgress
+              ? `Exporting ${exportProgress.current}/${exportProgress.total}...`
+              : selectedPlayers.length === 1
+                ? 'Download Selected (PNG)'
+                : selectedPlayers.length > 1
+                  ? `Download Selected (${selectedPlayers.length} .zip)`
+                  : 'Download Cards (.zip)'}
           </button>
           <button onClick={() => setShowCSVModal(true)} className="btn-ghost flex-1 sm:flex-none justify-center" style={{ padding: '10px 18px', fontSize: 13, gap: 8 }}>
             <Upload className="w-4 h-4" />
@@ -470,13 +520,111 @@ export const Players = () => {
         </div>
       </div>
 
+      {/* ── SELECTION & CARD DOWNLOAD BAR ── */}
+      {sortedPlayers.length > 0 && (
+        <div
+          className="w-full flex flex-wrap items-center justify-between gap-3 mb-4 px-3.5 py-2.5 rounded-lg"
+          style={{
+            background: selectedPlayers.length > 0 ? 'rgba(14, 165, 233, 0.08)' : 'var(--spl-panel)',
+            border: `1px solid ${selectedPlayers.length > 0 ? 'rgba(56, 189, 248, 0.35)' : 'var(--border-subtle)'}`,
+          }}
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleSelectAllVisible}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 7,
+                padding: '6px 12px', borderRadius: 6, cursor: 'pointer',
+                background: allVisibleSelected ? 'rgba(56, 189, 248, 0.2)' : 'var(--spl-elevated)',
+                border: `1px solid ${allVisibleSelected ? 'rgba(56, 189, 248, 0.5)' : 'var(--border-default)'}`,
+                color: allVisibleSelected ? '#7DD3FC' : 'var(--text-primary)',
+                fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em',
+              }}
+            >
+              {allVisibleSelected ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
+              <span>{allVisibleSelected ? `DESELECT ALL (${sortedPlayers.length})` : `SELECT ALL (${sortedPlayers.length})`}</span>
+            </button>
+
+            {selectedPlayers.length > 0 ? (
+              <>
+                <span style={{ fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, color: '#38BDF8', letterSpacing: '0.06em' }}>
+                  {selectedPlayers.length} SELECTED
+                </span>
+                <button
+                  type="button"
+                  onClick={clearSelectedPlayers}
+                  style={{
+                    padding: '5px 10px', borderRadius: 5, cursor: 'pointer',
+                    background: 'transparent', border: '1px solid var(--border-default)',
+                    color: 'var(--text-muted)', fontSize: 11, fontWeight: 600,
+                  }}
+                >
+                  Clear
+                </button>
+              </>
+            ) : (
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                Select players or click <Download className="inline w-3.5 h-3.5 mx-0.5 text-sky-400" /> on any player to download card image
+              </span>
+            )}
+          </div>
+
+          {selectedPlayers.length > 0 && (
+            <button
+              type="button"
+              onClick={handleDownloadSelectedCards}
+              disabled={!!exportProgress || isDownloadingSingle}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 7,
+                padding: '7px 14px', borderRadius: 6, cursor: exportProgress || isDownloadingSingle ? 'wait' : 'pointer',
+                background: 'linear-gradient(90deg, #0284C7, #0EA5E9)',
+                border: '1px solid rgba(125, 211, 252, 0.45)',
+                color: '#fff', fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, letterSpacing: '0.08em',
+              }}
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>
+                {selectedPlayers.length === 1
+                  ? 'DOWNLOAD SELECTED CARD (PNG)'
+                  : `DOWNLOAD ${selectedPlayers.length} SELECTED CARDS (.ZIP)`}
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+
       {/* ── GRID VIEW ── */}
       {viewMode === 'grid' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 250px), 1fr))', gap: 20, justifyItems: 'center' }}>
           {sortedPlayers.length > 0 ? sortedPlayers.map(player => {
             const team = teams.find(t => t.id === player.teamId);
+            const isSelected = selectedIdSet.has(player.id);
             return (
-              <div key={player.id} style={{ position: 'relative', width: '100%', maxWidth: 300, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div
+                key={player.id}
+                style={{
+                  position: 'relative', width: '100%', maxWidth: 300, display: 'flex', flexDirection: 'column', alignItems: 'center',
+                  borderRadius: 12, padding: 6,
+                  outline: isSelected ? '2px solid #38BDF8' : 'none',
+                  background: isSelected ? 'rgba(56, 189, 248, 0.08)' : 'transparent',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleSelectPlayer(player.id)}
+                  title={isSelected ? 'Deselect player' : 'Select player'}
+                  style={{
+                    position: 'absolute', top: 10, right: 10, zIndex: 35,
+                    width: 28, height: 28, borderRadius: 6, cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    background: isSelected ? '#0284C7' : 'rgba(0,0,0,0.75)',
+                    border: `1px solid ${isSelected ? '#7DD3FC' : 'rgba(255,255,255,0.2)'}`,
+                    color: '#fff',
+                  }}
+                >
+                  {isSelected ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                </button>
                 <div style={{
                   position: 'absolute', top: 10, left: 10, zIndex: 30,
                   display: 'flex', gap: 6,
@@ -488,6 +636,9 @@ export const Players = () => {
                 >
                   <button onClick={() => setPreviewPlayer(player)} title="Preview" style={{ padding: 5, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--spl-gold-light)' }}>
                     <Eye className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => handleDownloadSingleCard(player)} title="Download Card PNG" style={{ padding: 5, background: 'none', border: 'none', cursor: 'pointer', color: '#38BDF8' }}>
+                    <Download className="w-4 h-4" />
                   </button>
                   <button onClick={() => handleOpen(player)} title="Edit" style={{ padding: 5, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
                     <Edit2 className="w-4 h-4" />
@@ -520,9 +671,19 @@ export const Players = () => {
       {/* ── TABLE VIEW ── */}
       {viewMode === 'table' && (
         <div className="w-full overflow-x-auto bg-[var(--spl-panel)] border border-[var(--border-subtle)] rounded-xl">
-          <table style={{ width: '100%', minWidth: 740, borderCollapse: 'collapse' }}>
+          <table style={{ width: '100%', minWidth: 780, borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-default)', background: 'var(--spl-elevated)' }}>
+                <th style={{ padding: '14px 12px 14px 18px', width: 42, textAlign: 'center' }}>
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={toggleSelectAllVisible}
+                    aria-label="Select all visible players"
+                    title="Select all visible players"
+                    style={{ width: 16, height: 16, accentColor: '#0EA5E9', cursor: 'pointer' }}
+                  />
+                </th>
                 {['Player', 'Position'].map(h => (
                   <th key={h} style={{
                     padding: '14px 18px', textAlign: 'left',
@@ -565,16 +726,28 @@ export const Players = () => {
                 const team = teams.find(t => t.id === player.teamId);
                 const posColor = getPosColor(player.position);
                 const playerRating = getPlayerRatingValue(player);
+                const isSelected = selectedIdSet.has(player.id);
                 return (
                   <tr
                     key={player.id}
                     style={{
                       borderBottom: i < sortedPlayers.length - 1 ? '1px solid var(--border-subtle)' : 'none',
+                      background: isSelected ? 'rgba(56, 189, 248, 0.08)' : '',
                       transition: 'background 0.12s',
                     }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--spl-elevated)'}
-                    onMouseLeave={e => e.currentTarget.style.background = ''}
+                    onMouseEnter={e => e.currentTarget.style.background = isSelected ? 'rgba(56, 189, 248, 0.14)' : 'var(--spl-elevated)'}
+                    onMouseLeave={e => e.currentTarget.style.background = isSelected ? 'rgba(56, 189, 248, 0.08)' : ''}
                   >
+                    {/* Select */}
+                    <td style={{ padding: '14px 12px 14px 18px', textAlign: 'center' }}>
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectPlayer(player.id)}
+                        aria-label={`Select ${player.name}`}
+                        style={{ width: 16, height: 16, accentColor: '#0EA5E9', cursor: 'pointer' }}
+                      />
+                    </td>
                     {/* Player */}
                     <td style={{ padding: '14px 18px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -657,6 +830,7 @@ export const Players = () => {
                       <div style={{ display: 'flex', gap: 6 }}>
                         {[
                           { icon: Eye, action: () => setPreviewPlayer(player), title: 'Preview', color: 'var(--spl-gold-light)' },
+                          { icon: Download, action: () => handleDownloadSingleCard(player), title: 'Download Card PNG', color: '#38BDF8' },
                           { icon: Edit2, action: () => handleOpen(player), title: 'Edit', color: 'var(--text-secondary)' },
                           { icon: Trash2, action: () => setPlayerToDelete(player), title: 'Delete', color: '#EF4444' },
                         ].map(({ icon: Icon, action, title, color }) => (
@@ -678,7 +852,7 @@ export const Players = () => {
               })}
               {sortedPlayers.length === 0 && (
                 <tr>
-                  <td colSpan={7} style={{ padding: '50px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: 14, color: 'var(--text-muted)', letterSpacing: '0.15em' }}>
+                  <td colSpan={8} style={{ padding: '50px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: 14, color: 'var(--text-muted)', letterSpacing: '0.15em' }}>
                     NO PLAYERS FOUND
                   </td>
                 </tr>

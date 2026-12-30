@@ -4,7 +4,7 @@ import { storageService } from '../../services/storageService';
 import { useTournament } from '../../context/TournamentContext';
 import { CardStudioTransformOverlay } from './CardStudioTransformOverlay';
 import { createRealisticPlayerPortrait } from '../../utils/fifaPlayerGenerator';
-import { useResolvedMedia } from '../../services/playerMediaCache.jsx';
+import { useResolvedMedia, isIdbMediaRef } from '../../services/playerMediaCache.jsx';
 
 /**
  * Pure CSS clip-path matching each virtual 320x440 SVG card shape so native HTML
@@ -118,7 +118,24 @@ export const EFootballCard = ({
   const photoOffsetX = player.photoOffsetX !== undefined ? parseInt(player.photoOffsetX, 10) : 0;
   const photoOffsetY = player.photoOffsetY !== undefined ? parseInt(player.photoOffsetY, 10) : 0;
 
-  const heroImage = resolvedCutout || resolvedPhoto || (player.name ? createRealisticPlayerPortrait(player.name, player.position) : null);
+  const rawCutout = player?.presentationPng;
+  const rawPhoto = player?.photoUrl || player?.photo;
+  const hasPendingIdbMedia = Boolean(
+    (isIdbMediaRef(rawCutout) && !resolvedCutout) ||
+    (isIdbMediaRef(rawPhoto) && !resolvedPhoto)
+  );
+  const heroImage =
+    resolvedCutout ||
+    resolvedPhoto ||
+    (hasPendingIdbMedia ? null : (player.name ? createRealisticPlayerPortrait(player.name, player.position) : null));
+  const isLegacyPlaceholderSvg =
+    typeof heroImage === 'string' &&
+    heroImage.startsWith('data:image/svg+xml') &&
+    (heroImage.includes('sil-rim-') || heroImage.includes('sil-black-'));
+  const showBlackShadow = !heroImage || hasPendingIdbMedia || isLegacyPlaceholderSvg;
+  const effectivePhotoScale = showBlackShadow ? 1 : photoScale;
+  const effectiveOffsetX = showBlackShadow ? 0 : photoOffsetX;
+  const effectiveOffsetY = showBlackShadow ? 0 : photoOffsetY;
   const ovr = player.overallRating || player.rating || player.ovr || (player.stats ? Math.round(Object.values(player.stats).reduce((a,b)=>a+b,0)/Object.values(player.stats).length) : 98);
   const name = player.name || 'PLAYER';
   
@@ -422,25 +439,25 @@ export const EFootballCard = ({
             style={{
               width: '100%',
               height: '100%',
-              transform: `scale(${photoScale}) translate(${((photoOffsetX / Math.max(1, imgBoxW)) * 100).toFixed(3)}%, ${((photoOffsetY / Math.max(1, imgBoxH)) * 100).toFixed(3)}%)`,
+              transform: `scale(${effectivePhotoScale}) translate(${((effectiveOffsetX / Math.max(1, imgBoxW)) * 100).toFixed(3)}%, ${((effectiveOffsetY / Math.max(1, imgBoxH)) * 100).toFixed(3)}%)`,
               transformOrigin: 'center center',
             }}
           >
             <div
               className={`
                 w-full h-full
-                ${effectsOn && cfg.fxPlayerParallax !== false ? 'spl-player-parallax' : ''}
-                ${effectsOn && cfg.fxPlayerGlow !== false ? 'spl-player-rim-glow' : ''}
-                ${effectsOn && cfg.fxPlayerHolo ? 'spl-player-holo' : ''}
+                ${effectsOn && !showBlackShadow && cfg.fxPlayerParallax !== false ? 'spl-player-parallax' : ''}
+                ${effectsOn && !showBlackShadow && cfg.fxPlayerGlow !== false ? 'spl-player-rim-glow' : ''}
+                ${effectsOn && !showBlackShadow && cfg.fxPlayerHolo ? 'spl-player-holo' : ''}
               `.trim()}
               style={{ '--player-glow-color': cfg.border2 || '#f59e0b' }}
             >
-              {heroImage ? (
+              {!showBlackShadow ? (
                 <img
                   src={heroImage}
                   alt={name}
                   loading="eager"
-                  decoding="async"
+                  decoding="sync"
                   fetchPriority="high"
                   style={{
                     width: '100%',
@@ -452,10 +469,22 @@ export const EFootballCard = ({
                   }}
                 />
               ) : (
-                <svg viewBox={`0 0 ${imgBoxW} ${imgBoxH}`} className="w-full h-full" opacity="0.3">
-                  <circle cx={imgBoxW / 2} cy={imgBoxH / 2} r={imgBoxW * 0.2} fill={cfg.textDark} />
-                  <path d={`M${imgBoxW * 0.2} ${imgBoxH * 0.9} Q ${imgBoxW / 2} ${imgBoxH * 0.4} ${imgBoxW * 0.8} ${imgBoxH * 0.9} Z`} fill={cfg.textDark} />
-                </svg>
+                <img
+                  src="/assets/players/showcase_sahal.webp"
+                  alt={name}
+                  loading="eager"
+                  decoding="sync"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    objectPosition: 'center top',
+                    display: 'block',
+                    transform: 'scale(1.12)',
+                    filter: 'brightness(0) contrast(1.15)',
+                    opacity: 0.74,
+                  }}
+                />
               )}
             </div>
           </div>

@@ -1172,7 +1172,7 @@ const SoldStage = ({ player, winningTeam, finalPrice, tournament, settings, team
         </motion.div>
 
         {/* HORIZONTAL COLLAB LAYOUT (Positioned just slightly bottom to sit naturally in pitch view) */}
-        <div className="flex items-center justify-center gap-8 md:gap-14 lg:gap-16 w-full max-w-[1440px] translate-y-2 md:translate-y-3">
+        <div className="flex items-center justify-center gap-8 md:gap-14 lg:gap-16 w-full max-w-[1440px] translate-y-2.5 md:translate-y-3.5">
 
           {/* LEFT: FINAL TRANSFER FEE */}
           <motion.div
@@ -1181,10 +1181,10 @@ const SoldStage = ({ player, winningTeam, finalPrice, tournament, settings, team
             transition={{ type: 'spring', stiffness: 120, damping: 18, delay: 0.3 }}
             className="flex flex-col items-end text-right flex-1"
           >
-            <div className="text-sm font-bold text-white/60 uppercase tracking-[0.4em] mb-3 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style={{ fontFamily: 'var(--font-display)' }}>
+            <div className="text-sm md:text-base font-bold text-white/60 uppercase tracking-[0.4em] mb-3 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" style={{ fontFamily: 'var(--font-display)' }}>
               Final Transfer Fee
             </div>
-            <div className="text-[72px] md:text-[96px] lg:text-[110px] font-black text-white tracking-normal drop-shadow-[0_20px_50px_rgba(0,0,0,0.95)] leading-none whitespace-nowrap" style={{ fontFamily: 'var(--font-broadcast)' }}>
+            <div className="text-[76px] md:text-[108px] lg:text-[128px] font-black text-white tracking-normal drop-shadow-[0_20px_50px_rgba(0,0,0,0.95)] leading-none whitespace-nowrap" style={{ fontFamily: 'var(--font-broadcast)' }}>
               {formatCurrency(finalPrice, tournament?.currency)}
             </div>
           </motion.div>
@@ -1253,9 +1253,9 @@ const SoldStage = ({ player, winningTeam, finalPrice, tournament, settings, team
             className="flex-1 flex justify-start items-center"
           >
             {resolvedTeam?.logoUrl ? (
-              <img src={resolvedTeam.logoUrl} alt={resolvedTeam.name || "Team"} className="w-32 h-32 md:w-48 md:h-48 object-contain drop-shadow-[0_20px_45px_rgba(0,0,0,0.95)]" />
+              <img src={resolvedTeam.logoUrl} alt={resolvedTeam.name || "Team"} className="w-36 h-36 md:w-56 md:h-56 lg:w-60 lg:h-60 object-contain drop-shadow-[0_20px_45px_rgba(0,0,0,0.95)]" />
             ) : (
-              <Shield className="w-32 h-32 md:w-48 md:h-48 drop-shadow-[0_20px_45px_rgba(0,0,0,0.95)]" style={{ color: teamColor }} />
+              <Shield className="w-36 h-36 md:w-56 md:h-56 lg:w-60 lg:h-60 drop-shadow-[0_20px_45px_rgba(0,0,0,0.95)]" style={{ color: teamColor }} />
             )}
           </motion.div>
 

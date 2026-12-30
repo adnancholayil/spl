@@ -106,7 +106,7 @@ export const AuctionHistory = () => {
   });
 
   return (
-    <div className="p-3 sm:p-6 md:p-8 max-w-[1600px] mx-auto min-h-full overflow-y-auto pb-28 sm:pb-12">
+    <div className="w-full p-3 sm:p-6 md:p-8 min-h-full overflow-y-auto pb-28 sm:pb-12">
 
       {/* Floating / Top Toast Notification */}
       {toastMessage && (

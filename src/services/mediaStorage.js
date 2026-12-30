@@ -3,9 +3,13 @@ const DB_NAME = 'spl_projector_media_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'projector_media';
 
+let dbPromise = null;
+
 const getDB = () => {
-  return new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
     if (typeof window === 'undefined' || !window.indexedDB) {
+      dbPromise = null;
       return reject(new Error('IndexedDB is not supported in this environment'));
     }
     const request = window.indexedDB.open(DB_NAME, DB_VERSION);
@@ -15,9 +19,17 @@ const getDB = () => {
         db.createObjectStore(STORE_NAME);
       }
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onclose = () => { dbPromise = null; };
+      resolve(db);
+    };
+    request.onerror = () => {
+      dbPromise = null;
+      reject(request.error);
+    };
   });
+  return dbPromise;
 };
 
 export const mediaStorage = {
@@ -61,11 +73,42 @@ export const mediaStorage = {
         const store = tx.objectStore(STORE_NAME);
         const req = store.delete(key);
         req.onsuccess = () => resolve(true);
-        req.onerror = () => reject(req.error);
+        req.onerror = () => reject(requestError(req));
       });
     } catch (err) {
       console.warn('mediaStorage.deleteMedia failed:', err);
       return false;
     }
+  },
+
+  async getAllByPrefix(prefix = '') {
+    try {
+      const db = await getDB();
+      return new Promise((resolve) => {
+        const results = [];
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.openCursor();
+        req.onsuccess = (event) => {
+          const cursor = event.target.result;
+          if (!cursor) {
+            resolve(results);
+            return;
+          }
+          const k = String(cursor.key || '');
+          if (!prefix || k.startsWith(prefix)) {
+            results.push([k, cursor.value]);
+          }
+          cursor.continue();
+        };
+        req.onerror = () => resolve(results);
+      });
+    } catch {
+      return [];
+    }
   }
 };
+
+function requestError(req) {
+  return req?.error || new Error('IndexedDB request failed');
+}

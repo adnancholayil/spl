@@ -22,7 +22,7 @@ export const TournamentSetup = () => {
   };
 
   return (
-    <div className="p-3 sm:p-6 md:p-8 max-w-3xl mx-auto space-y-6 select-none text-slate-100 min-h-full overflow-y-auto pb-28 sm:pb-12">
+    <div className="w-full p-3 sm:p-6 md:p-8 max-w-4xl mx-auto space-y-6 select-none text-slate-100 min-h-full overflow-y-auto pb-28 sm:pb-12">
       <div className="pb-4 border-b border-slate-800">
         <div className="flex items-center gap-2 mb-1">
           <Sparkles className="w-4 h-4 text-amber-400" />

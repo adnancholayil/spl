@@ -1,7 +1,8 @@
 import { storageService } from '../services/storageService';
 import { resolveMediaAsync } from '../services/playerMediaCache.jsx';
-import { createRealisticPlayerPortrait } from './fifaPlayerGenerator';
 import { createZipBlob } from './zipBuilder';
+
+const BLACK_SILHOUETTE_ASSET = '/assets/players/showcase_sahal.webp';
 
 const CARD_W = 320;
 const CARD_H = 440;
@@ -239,9 +240,13 @@ export async function renderPlayerCardPngBytes(
 
   // Resolve images in parallel
   const rawPortraitRef = player.presentationPng || player.photoUrl || player.photo || '';
-  const resolvedHeroSrc =
-    (rawPortraitRef ? await resolveMediaAsync(rawPortraitRef) : '') ||
-    createRealisticPlayerPortrait(player.name, player.position);
+  const resolvedRaw = rawPortraitRef ? await resolveMediaAsync(rawPortraitRef) : '';
+  const isLegacyPlaceholderSvg =
+    typeof resolvedRaw === 'string' &&
+    resolvedRaw.startsWith('data:image/svg+xml') &&
+    (resolvedRaw.includes('sil-rim-') || resolvedRaw.includes('sil-black-'));
+  const useBlackSilhouette = !resolvedRaw || isLegacyPlaceholderSvg;
+  const resolvedHeroSrc = useBlackSilhouette ? BLACK_SILHOUETTE_ASSET : resolvedRaw;
 
   const assignedTeam = teams.find((t) => t.id === player.teamId);
   const rawClubLogo = assignedTeam?.logoUrl || player.clubLogo || '';
@@ -351,8 +356,13 @@ export async function renderPlayerCardPngBytes(
 
     pCtx.save();
     pCtx.translate(imgW / 2, imgH / 2);
-    pCtx.scale(photoScale, photoScale);
-    pCtx.translate(-imgW / 2 + photoOffsetX, -imgH / 2 + photoOffsetY);
+    if (useBlackSilhouette) {
+      pCtx.scale(1.12, 1.12);
+      pCtx.translate(-imgW / 2, -imgH / 2);
+    } else {
+      pCtx.scale(photoScale, photoScale);
+      pCtx.translate(-imgW / 2 + photoOffsetX, -imgH / 2 + photoOffsetY);
+    }
 
     // object-fit: cover + object-position: center top (xMidYMin slice)
     const coverScale = Math.max(imgW / heroImg.width, imgH / heroImg.height);
@@ -362,6 +372,12 @@ export async function renderPlayerCardPngBytes(
     const drawY = 0;
     pCtx.drawImage(heroImg, drawX, drawY, drawW, drawH);
     pCtx.restore();
+
+    if (useBlackSilhouette) {
+      pCtx.globalCompositeOperation = 'source-atop';
+      pCtx.fillStyle = '#05070b';
+      pCtx.fillRect(0, 0, imgW, imgH);
+    }
 
     // Apply bottom fade mask
     pCtx.globalCompositeOperation = 'destination-in';
@@ -375,6 +391,9 @@ export async function renderPlayerCardPngBytes(
 
     ctx.save();
     ctx.clip(cardPath);
+    if (useBlackSilhouette) {
+      ctx.globalAlpha = 0.74;
+    }
     ctx.drawImage(pCanvas, imgX, imgY, imgW, imgH);
     ctx.restore();
   }

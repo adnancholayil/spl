@@ -6,6 +6,7 @@ import { storageService } from '../services/storageService';
 import { auctionService } from '../services/auctionService';
 
 import { broadcastBus } from '../utils/broadcastChannel';
+import { preloadAllPlayerMedia } from '../services/playerMediaCache.jsx';
 
 const TournamentContext = createContext(null);
 
@@ -23,6 +24,7 @@ export const TournamentProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    preloadAllPlayerMedia();
     refreshData();
     const handleUpdate = () => refreshData();
     window.addEventListener('storage', handleUpdate);

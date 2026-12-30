@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTournament } from '../../context/TournamentContext';
 import { useAuction } from '../../context/AuctionContext';
 import { useProjector } from '../../hooks/useProjector';
@@ -13,6 +13,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { getRandomStadiumImage } from '../../components/projector/StadiumBackground';
 import { mediaStorage } from '../../services/mediaStorage';
 import { broadcastBus } from '../../utils/broadcastChannel';
+import { preloadAllPlayerMedia } from '../../services/playerMediaCache.jsx';
 import { ErrorBoundary } from '../../components/common/ErrorBoundary';
 import { parseExternalMediaUrl } from '../../utils/mediaUrl';
 
@@ -175,35 +176,174 @@ const ProjectorScreenInner = () => {
 
   const mode = projectorSettings.mode || 'AUTO';
 
-  const handleScroll = (e) => {
-    if (e.target.dataset.ignoreScroll === "true") return;
-    const channel = new BroadcastChannel('spl_projector_scroll');
-    channel.postMessage({
-      mode: mode,
-      scrollTop: e.target.scrollTop,
-      scrollLeft: e.target.scrollLeft
+  useEffect(() => {
+    preloadAllPlayerMedia();
+  }, []);
+  const scrollChannelRef = useRef(null);
+  const scrollSyncRafRef = useRef(null);
+  const smoothTargetRef = useRef(0);
+  const smoothCurrentRef = useRef(0);
+  const smoothRafRef = useRef(null);
+  const smoothLastTsRef = useRef(0);
+  const isProgrammaticSmoothRef = useRef(false);
+
+  const stopSmoothScroll = useCallback(() => {
+    if (smoothRafRef.current) {
+      cancelAnimationFrame(smoothRafRef.current);
+      smoothRafRef.current = null;
+    }
+    smoothLastTsRef.current = 0;
+  }, []);
+
+  const animateSmoothScroll = useCallback((container) => {
+    const step = (ts) => {
+      const last = smoothLastTsRef.current || ts;
+      const dt = Math.min(0.05, Math.max(0.001, (ts - last) / 1000));
+      smoothLastTsRef.current = ts;
+
+      const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+      const target = Math.max(0, Math.min(maxScroll, smoothTargetRef.current));
+      smoothTargetRef.current = target;
+
+      const diff = target - smoothCurrentRef.current;
+      if (Math.abs(diff) <= 0.15) {
+        isProgrammaticSmoothRef.current = true;
+        container.scrollTop = target;
+        smoothCurrentRef.current = target;
+        requestAnimationFrame(() => { isProgrammaticSmoothRef.current = false; });
+        smoothRafRef.current = null;
+        smoothLastTsRef.current = 0;
+        return;
+      }
+
+      const ease = 1 - Math.exp(-4.2 * dt);
+      smoothCurrentRef.current += diff * ease;
+      isProgrammaticSmoothRef.current = true;
+      container.scrollTop = smoothCurrentRef.current;
+      requestAnimationFrame(() => { isProgrammaticSmoothRef.current = false; });
+      smoothRafRef.current = requestAnimationFrame(step);
+    };
+
+    if (!smoothRafRef.current) {
+      smoothCurrentRef.current = container.scrollTop;
+      smoothLastTsRef.current = 0;
+      smoothRafRef.current = requestAnimationFrame(step);
+    }
+  }, []);
+
+  const handleScroll = useCallback((e) => {
+    const el = e.target;
+    if (!isProgrammaticSmoothRef.current && !smoothRafRef.current) {
+      smoothTargetRef.current = el.scrollTop;
+      smoothCurrentRef.current = el.scrollTop;
+    }
+    if (el.dataset.ignoreScroll === 'true') return;
+    if (scrollSyncRafRef.current) return;
+
+    scrollSyncRafRef.current = requestAnimationFrame(() => {
+      scrollSyncRafRef.current = null;
+      if (scrollChannelRef.current) {
+        scrollChannelRef.current.postMessage({
+          mode,
+          scrollTop: el.scrollTop,
+          scrollLeft: el.scrollLeft
+        });
+      }
     });
-    channel.close();
-  };
+  }, [mode]);
 
   useEffect(() => {
     const channel = new BroadcastChannel('spl_projector_scroll');
+    scrollChannelRef.current = channel;
     channel.onmessage = (e) => {
       if (e.data.mode === mode) {
         const container = document.getElementById(`scroll-container-${mode}`);
         if (container) {
-          container.dataset.ignoreScroll = "true";
+          stopSmoothScroll();
+          container.dataset.ignoreScroll = 'true';
           container.scrollTop = e.data.scrollTop;
           container.scrollLeft = e.data.scrollLeft;
+          smoothTargetRef.current = e.data.scrollTop;
+          smoothCurrentRef.current = e.data.scrollTop;
           clearTimeout(container.scrollTimeout);
           container.scrollTimeout = setTimeout(() => {
-            container.dataset.ignoreScroll = "false";
+            container.dataset.ignoreScroll = 'false';
           }, 50);
         }
       }
     };
-    return () => channel.close();
-  }, [mode]);
+    return () => {
+      stopSmoothScroll();
+      if (scrollSyncRafRef.current) {
+        cancelAnimationFrame(scrollSyncRafRef.current);
+        scrollSyncRafRef.current = null;
+      }
+      channel.close();
+      if (scrollChannelRef.current === channel) {
+        scrollChannelRef.current = null;
+      }
+    };
+  }, [mode, stopSmoothScroll]);
+
+  // Buttery rAF wheel & keyboard inertia scroller for Projector showcase grids
+  useEffect(() => {
+    const container = document.getElementById(`scroll-container-${mode}`);
+    if (!container) return undefined;
+
+    smoothTargetRef.current = container.scrollTop;
+    smoothCurrentRef.current = container.scrollTop;
+
+    const onWheel = (e) => {
+      if (e.ctrlKey || e.metaKey) return;
+      const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+      if (maxScroll <= 0) return;
+
+      let deltaY = e.deltaY * 0.65;
+      if (e.deltaMode === 1) deltaY = e.deltaY * 24;
+      else if (e.deltaMode === 2) deltaY = e.deltaY * container.clientHeight * 0.65;
+      if (!deltaY) return;
+
+      e.preventDefault();
+      if (!smoothRafRef.current) {
+        smoothCurrentRef.current = container.scrollTop;
+        smoothTargetRef.current = container.scrollTop;
+      }
+      smoothTargetRef.current = Math.max(0, Math.min(maxScroll, smoothTargetRef.current + deltaY));
+      animateSmoothScroll(container);
+    };
+
+    const onKeyDown = (e) => {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+      if (maxScroll <= 0) return;
+
+      let step = 0;
+      if (e.key === 'ArrowDown') step = 120;
+      else if (e.key === 'ArrowUp') step = -120;
+      else if (e.key === 'PageDown' || e.key === ' ') step = container.clientHeight * 0.6;
+      else if (e.key === 'PageUp') step = -container.clientHeight * 0.6;
+      else if (e.key === 'Home') step = -maxScroll;
+      else if (e.key === 'End') step = maxScroll;
+      if (!step) return;
+
+      e.preventDefault();
+      if (!smoothRafRef.current) {
+        smoothCurrentRef.current = container.scrollTop;
+        smoothTargetRef.current = container.scrollTop;
+      }
+      smoothTargetRef.current = Math.max(0, Math.min(maxScroll, smoothTargetRef.current + step));
+      animateSmoothScroll(container);
+    };
+
+    container.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      container.removeEventListener('wheel', onWheel);
+      window.removeEventListener('keydown', onKeyDown);
+      stopSmoothScroll();
+    };
+  }, [mode, animateSmoothScroll, stopSmoothScroll]);
 
   // Mouse hide effect
   useEffect(() => {
@@ -387,7 +527,12 @@ const ProjectorScreenInner = () => {
           const teamRows = getBalancedTeamRows(safeTeams);
 
           return (
-            <div className="w-full h-full p-4 md:p-8 flex flex-col justify-center items-center relative z-10 select-none overflow-y-auto">
+            <div
+              id={`scroll-container-${mode}`}
+              onScroll={handleScroll}
+              className="w-full h-full p-4 md:p-8 flex flex-col justify-center items-center relative z-10 select-none overflow-y-auto"
+              style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
+            >
               {/* 1. BROADCAST PAGE TITLE */}
               <div className="w-full text-center mb-5 md:mb-7">
                 <div
@@ -731,6 +876,7 @@ const ProjectorScreenInner = () => {
                   id={`scroll-container-${mode}`}
                   onScroll={handleScroll}
                   className="flex-1 overflow-y-auto pr-1 py-2 flex flex-col justify-center"
+                  style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
                 >
                   {displayedList.length > 0 ? (
                     <div className="flex flex-wrap justify-center content-center gap-4.5 md:gap-5 w-full max-w-[1360px] mx-auto my-auto pb-4">
@@ -741,11 +887,16 @@ const ProjectorScreenInner = () => {
                         return (
                           <div
                             key={p.id}
-                            className="flex flex-col items-center transition-all duration-300 hover:scale-[1.04] hover:-translate-y-1.5"
-                            style={{ width: '198px', flex: '0 0 198px' }}
+                            className="flex flex-col items-center transition-transform duration-200 hover:scale-[1.03] hover:-translate-y-1"
+                            style={{
+                              width: '198px',
+                              flex: '0 0 198px',
+                              contain: 'layout style',
+                              transform: 'translateZ(0)',
+                            }}
                           >
                             {/* EA FC Ultimate Team Authentic Card with Studio Positioning */}
-                            <div className="relative drop-shadow-[0_12px_24px_rgba(0,0,0,0.85)]">
+                            <div className="relative">
                               <EFootballCard
                                 player={{
                                   ...p,
@@ -753,6 +904,7 @@ const ProjectorScreenInner = () => {
                                 }}
                                 size={0.62}
                                 disableBackdrop={true}
+                                disableEffects={displayedList.length > 12}
                               />
                             </div>
 
@@ -827,11 +979,36 @@ const ProjectorScreenInner = () => {
 
         {/* CUSTOM MODE: UNSOLD / AVAILABLE POOL */}
         {mode === 'UNSOLD_SHOWCASE' && (
-          <div className="w-full h-full p-12 flex flex-col justify-center">
-            <div id={`scroll-container-${mode}`} onScroll={handleScroll} className="flex flex-wrap justify-center gap-6 overflow-y-auto w-full p-4">
-              {unsoldPlayers.map(p => (
-                <EFootballCard key={p.id} player={p} size="md" />
-              ))}
+          <div className="w-full h-full px-4 sm:px-8 md:px-10 py-6 flex flex-col">
+            <div
+              id={`scroll-container-${mode}`}
+              onScroll={handleScroll}
+              className="flex-1 w-full overflow-y-auto px-2 py-6"
+              style={{
+                overscrollBehavior: 'contain',
+                WebkitOverflowScrolling: 'touch',
+                WebkitMaskImage: 'linear-gradient(180deg, transparent 0%, #000 3%, #000 96%, transparent 100%)',
+                maskImage: 'linear-gradient(180deg, transparent 0%, #000 3%, #000 96%, transparent 100%)',
+              }}
+            >
+              <div className="flex flex-wrap justify-center gap-5 md:gap-6 w-full pb-10">
+                {unsoldPlayers.map(p => (
+                  <div
+                    key={p.id}
+                    style={{
+                      contain: 'layout style',
+                      transform: 'translateZ(0)',
+                    }}
+                  >
+                    <EFootballCard
+                      player={p}
+                      size="md"
+                      disableBackdrop={true}
+                      disableEffects={unsoldPlayers.length > 12}
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

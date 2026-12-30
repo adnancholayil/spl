@@ -14,6 +14,14 @@ import { createRealisticPlayerPortrait } from '../../utils/fifaPlayerGenerator';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { ResolvedPlayerImage } from '../../services/playerMediaCache.jsx';
 
+const AUCTION_POSITIONS = ['GK', 'CB', 'CMF', 'CF', 'LW', 'RW'];
+
+const getPlayerRatingValue = (player) => {
+  const raw = player?.overallRating ?? player?.rating ?? player?.ovr;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : 0;
+};
+
 // Position color helper
 const getPosColor = (pos) => {
   const p = (pos || '').toUpperCase();
@@ -44,6 +52,8 @@ export const Auction = () => {
   const [soundMuted, setSoundMuted] = useState(() => storageService.getAudioMuted());
   const [bidFlash, setBidFlash] = useState(false);
   const [filter, setFilter] = useState('UPCOMING');
+  const [positionFilter, setPositionFilter] = useState('ALL');
+  const [ratingSort, setRatingSort] = useState('DEFAULT');
   // Responsive workspace tab on mobile/tablet: 'ARENA' | 'QUEUE' | 'CLUBS'
   const [mobileTab, setMobileTab] = useState('ARENA');
 
@@ -266,12 +276,43 @@ export const Auction = () => {
     }
   };
 
-  // Filter player queue
-  const allFiltered = players.filter(p => {
-    const matchSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
+  const availablePositions = Array.from(
+    new Set([
+      ...AUCTION_POSITIONS,
+      ...players.map((p) => (p.position || '').toUpperCase().trim()).filter(Boolean),
+    ])
+  );
+
+  // Filter & sort player queue
+  const filteredPlayers = players.filter((p) => {
     const matchFilter = filter === 'ALL' || p.status === filter;
-    return matchSearch && matchFilter;
+    const posUpper = (p.position || '').toUpperCase().trim();
+    const matchPos = positionFilter === 'ALL' || posUpper === positionFilter;
+    const query = searchTerm.trim().toLowerCase();
+    if (!query) return matchFilter && matchPos;
+
+    const cleanQuery = query.replace(/^#/, '');
+    const numStr = String(p.number ?? '').trim();
+    const paddedNum = numStr ? numStr.padStart(2, '0') : '';
+    const ovrStr = String(getPlayerRatingValue(p) || '').trim();
+    const matchSearch =
+      (p.name || '').toLowerCase().includes(query) ||
+      posUpper.toLowerCase().includes(query) ||
+      ovrStr.includes(query) ||
+      (cleanQuery && (numStr === cleanQuery || paddedNum === cleanQuery));
+    return matchFilter && matchPos && matchSearch;
   });
+
+  const allFiltered =
+    ratingSort === 'DEFAULT'
+      ? filteredPlayers
+      : [...filteredPlayers].sort((a, b) => {
+          const diff = getPlayerRatingValue(b) - getPlayerRatingValue(a);
+          return ratingSort === 'RATING_DESC' ? diff : -diff;
+        });
+
+  const hasActiveQueueFilters =
+    Boolean(searchTerm.trim()) || positionFilter !== 'ALL' || ratingSort !== 'DEFAULT';
 
   const stage = auctionState?.stage || 'IDLE';
 
@@ -467,25 +508,25 @@ export const Auction = () => {
         <aside
           className={`${
             mobileTab === 'QUEUE' ? 'flex w-full flex-1' : 'hidden'
-          } xl:flex xl:w-[310px] xl:shrink-0 flex-col bg-[#0B101B] border-r border-white/10 h-full overflow-hidden`}
+          } xl:flex xl:w-[270px] 2xl:w-[305px] xl:shrink-0 flex-col bg-[#0B101B] border-r border-white/10 h-full overflow-hidden`}
         >
-          {/* Search & Tabs */}
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
-            <div style={{ position: 'relative', marginBottom: 10 }}>
+          {/* Search, Status Tabs & Position / Rating Filters */}
+          <div style={{ padding: '12px 14px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+            <div style={{ position: 'relative', marginBottom: 8 }}>
               <Search className="w-4 h-4" style={{
                 position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
                 color: 'var(--text-muted)', pointerEvents: 'none'
               }} />
               <input
                 type="text"
-                placeholder="Search player name..."
+                placeholder="Search name, pos, #no..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 style={{
-                  width: '100%', padding: '8px 30px 8px 34px',
+                  width: '100%', padding: '7px 28px 7px 32px',
                   background: '#070A0F', border: '1px solid rgba(255, 255, 255, 0.12)',
                   borderRadius: 6, color: '#fff', fontFamily: 'var(--font-body)',
-                  fontSize: 13, outline: 'none'
+                  fontSize: 12.5, outline: 'none'
                 }}
               />
               {searchTerm && (
@@ -501,8 +542,8 @@ export const Auction = () => {
               )}
             </div>
 
-            {/* Filter Pills */}
-            <div style={{ display: 'flex', gap: 6 }}>
+            {/* Status Pills */}
+            <div style={{ display: 'flex', gap: 5, marginBottom: 8 }}>
               {[
                 { id: 'UPCOMING', label: 'Upcoming' },
                 { id: 'ALL',      label: 'All' },
@@ -515,12 +556,12 @@ export const Auction = () => {
                     key={tab.id}
                     onClick={() => setFilter(tab.id)}
                     style={{
-                      flex: 1, padding: '6px 0', borderRadius: 5, border: 'none',
+                      flex: 1, padding: '5px 0', borderRadius: 5, border: 'none',
                       fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700,
                       cursor: 'pointer',
                       background: isCur ? 'var(--spl-blue)' : 'rgba(255, 255, 255, 0.05)',
                       color: isCur ? '#fff' : 'var(--text-secondary)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4
                     }}
                   >
                     <span>{tab.label}</span>
@@ -531,6 +572,68 @@ export const Auction = () => {
                 );
               })}
             </div>
+
+            {/* Position Filter + Rating Sort Row */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr', gap: 6 }}>
+              <select
+                value={positionFilter}
+                onChange={e => setPositionFilter(e.target.value)}
+                aria-label="Filter queue by position"
+                style={{
+                  width: '100%', padding: '5px 7px', borderRadius: 5,
+                  background: '#070A0F',
+                  border: positionFilter !== 'ALL' ? '1px solid rgba(56, 189, 248, 0.5)' : '1px solid rgba(255, 255, 255, 0.1)',
+                  color: positionFilter !== 'ALL' ? '#7DD3FC' : 'var(--text-secondary)',
+                  fontFamily: 'var(--font-display)', fontSize: 10.5, fontWeight: 700, outline: 'none',
+                  cursor: 'pointer'
+                }}
+              >
+                <option value="ALL">All Pos</option>
+                {availablePositions.map(pos => (
+                  <option key={pos} value={pos}>{pos}</option>
+                ))}
+              </select>
+
+              <select
+                value={ratingSort}
+                onChange={e => setRatingSort(e.target.value)}
+                aria-label="Sort queue by rating"
+                style={{
+                  width: '100%', padding: '5px 7px', borderRadius: 5,
+                  background: '#070A0F',
+                  border: ratingSort !== 'DEFAULT' ? '1px solid rgba(245, 158, 11, 0.5)' : '1px solid rgba(255, 255, 255, 0.1)',
+                  color: ratingSort !== 'DEFAULT' ? 'var(--spl-gold-light)' : 'var(--text-secondary)',
+                  fontFamily: 'var(--font-display)', fontSize: 10.5, fontWeight: 700, outline: 'none',
+                  cursor: 'pointer'
+                }}
+              >
+                <option value="DEFAULT">Rating: All</option>
+                <option value="RATING_DESC">Rating: Top → Low</option>
+                <option value="RATING_ASC">Rating: Low → Top</option>
+              </select>
+            </div>
+
+            {hasActiveQueueFilters && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)' }}>
+                  Showing {allFiltered.length} player{allFiltered.length === 1 ? '' : 's'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setPositionFilter('ALL');
+                    setRatingSort('DEFAULT');
+                  }}
+                  style={{
+                    background: 'none', border: 'none', color: '#38BDF8',
+                    fontSize: 10, fontWeight: 800, cursor: 'pointer', padding: 0
+                  }}
+                >
+                  Clear Filters
+                </button>
+              </div>
+            )}
           </div>
 
           {/* List */}
@@ -593,6 +696,12 @@ export const Auction = () => {
                         color: posColor, background: `${posColor}15`, padding: '1px 5px', borderRadius: 3
                       }}>
                         {(player.position || 'ST').toUpperCase()}
+                      </span>
+                      <span style={{
+                        fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 800,
+                        color: '#E2E8F0', background: 'rgba(255,255,255,0.08)', padding: '1px 5px', borderRadius: 3
+                      }}>
+                        {getPlayerRatingValue(player) || 97} OVR
                       </span>
                       <span style={{ fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, color: 'var(--spl-gold-light)' }}>
                         {formatCurrency(player.basePrice, tournament?.currency)}
@@ -1203,18 +1312,19 @@ export const Auction = () => {
           )}
         </main>
 
-        {/* ─── RIGHT: CLUB BIDS CONSOLE (Responsive) ─── */}
+        {/* ─── RIGHT: CLUB BIDS CONSOLE (2-Column Accessible Cards View) ─── */}
         <aside
           className={`${
             mobileTab === 'CLUBS' ? 'flex w-full flex-1' : 'hidden'
-          } xl:flex xl:w-[370px] xl:shrink-0 flex-col bg-[#0B101B] border-l border-white/10 h-full overflow-hidden`}
+          } xl:flex xl:w-[395px] 2xl:w-[490px] xl:shrink-0 flex-col bg-[#0B101B] border-l border-white/10 h-full overflow-hidden`}
         >
           {/* Header */}
           <div style={{
-            padding: '14px 18px 12px',
+            padding: '12px 16px',
             borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
             background: 'linear-gradient(180deg, rgba(255,255,255,0.02) 0%, transparent 100%)',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between'
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            flexShrink: 0
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{
@@ -1237,7 +1347,7 @@ export const Auction = () => {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{
-                fontFamily: 'var(--font-display)', fontSize: 10.5, fontWeight: 700,
+                fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 700,
                 color: 'var(--text-muted)', letterSpacing: '0.06em',
                 background: 'rgba(255,255,255,0.04)', padding: '2px 7px', borderRadius: 4,
                 border: '1px solid rgba(255,255,255,0.06)'
@@ -1247,9 +1357,9 @@ export const Auction = () => {
             </div>
           </div>
 
-          {/* Teams List */}
+          {/* Teams Grid (2 columns on desktop & tablet so all teams fit on one screen) */}
           <div
-            className="flex-1 overflow-y-auto p-2.5 pb-28 xl:pb-6 flex flex-col gap-2"
+            className="flex-1 overflow-y-auto p-2.5 pb-28 xl:pb-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 content-start"
             style={{
               scrollbarWidth: 'thin',
               scrollbarColor: 'rgba(255, 255, 255, 0.15) transparent'
@@ -1261,6 +1371,7 @@ export const Auction = () => {
                 ? team.startingBudget
                 : (tournament?.defaultBudget || 50000);
               const pct = Math.max(0, Math.min(100, ((team.currentBalance || 0) / safeStartingBudget) * 100));
+              const squadCount = players.filter((p) => p.teamId === team.id).length;
 
               // Compute next amounts for 5, 10, and custom
               let targetBid5;
@@ -1282,6 +1393,7 @@ export const Auction = () => {
                 team.primaryColor.toLowerCase() === '#ffffff' ||
                 team.primaryColor.toLowerCase() === '#fff';
 
+              const accentColor = isLeading ? '#F59E0B' : (isWhiteOrLight ? '#D4AF37' : (team.primaryColor || '#3B82F6'));
               const budgetColor = pct > 45 ? '#10B981' : pct > 20 ? '#F59E0B' : '#EF4444';
               const budgetGrad = pct > 45
                 ? 'linear-gradient(90deg, #059669 0%, #10B981 100%)'
@@ -1295,62 +1407,41 @@ export const Auction = () => {
                 <div
                   key={team.id}
                   style={{
-                    borderRadius: 7,
-                    borderTop: isLeading
-                      ? '1px solid #F59E0B'
-                      : '1px solid rgba(255, 255, 255, 0.08)',
-                    borderRight: isLeading
-                      ? '1px solid #F59E0B'
-                      : '1px solid rgba(255, 255, 255, 0.08)',
-                    borderBottom: isLeading
-                      ? '1px solid #F59E0B'
-                      : '1px solid rgba(255, 255, 255, 0.08)',
-                    borderLeft: isLeading
-                      ? '3.5px solid #F59E0B'
-                      : `3.5px solid ${isWhiteOrLight ? '#D4AF37' : (team.primaryColor || '#3B82F6')}`,
+                    borderRadius: 10,
+                    borderTop: `3px solid ${accentColor}`,
+                    borderRight: isLeading ? '1px solid rgba(245, 158, 11, 0.7)' : '1px solid rgba(255, 255, 255, 0.09)',
+                    borderBottom: isLeading ? '1px solid rgba(245, 158, 11, 0.7)' : '1px solid rgba(255, 255, 255, 0.09)',
+                    borderLeft: isLeading ? '1px solid rgba(245, 158, 11, 0.7)' : '1px solid rgba(255, 255, 255, 0.09)',
                     background: isLeading
-                      ? 'linear-gradient(180deg, rgba(245, 158, 11, 0.12) 0%, rgba(17, 24, 39, 0.98) 100%)'
-                      : 'linear-gradient(180deg, #131A29 0%, #0E1420 100%)',
+                      ? 'linear-gradient(180deg, rgba(245, 158, 11, 0.16) 0%, rgba(17, 24, 39, 0.98) 100%)'
+                      : 'linear-gradient(180deg, #131B2E 0%, #0D1320 100%)',
                     boxShadow: isLeading
-                      ? '0 0 16px rgba(245, 158, 11, 0.22), 0 2px 8px rgba(0, 0, 0, 0.35)'
-                      : '0 2px 6px rgba(0, 0, 0, 0.25)',
-                    padding: '8px 10px',
+                      ? '0 0 18px rgba(245, 158, 11, 0.25), 0 4px 12px rgba(0, 0, 0, 0.4)'
+                      : '0 3px 10px rgba(0, 0, 0, 0.28)',
+                    padding: '10px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 7,
                     transition: 'all 0.15s ease'
                   }}
                 >
-                  {/* Top Row: Key Badge + Crest + Team Names (Left) and Budget (Right) */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 5 }}>
+                  {/* Card Top: Crest + Team Name + Hotkey */}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, flex: 1 }}>
-                      {/* Key Badge */}
-                      <span
-                        title={`Keyboard Hotkey: Press ${idx + 1}`}
-                        style={{
-                          fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 800,
-                          color: isLeading ? '#FDE047' : 'var(--text-muted)',
-                          background: isLeading ? 'rgba(245, 158, 11, 0.2)' : 'rgba(255, 255, 255, 0.06)',
-                          border: isLeading ? '1px solid rgba(245, 158, 11, 0.4)' : '1px solid rgba(255, 255, 255, 0.08)',
-                          borderRadius: 4, minWidth: 18, height: 18,
-                          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                          flexShrink: 0
-                        }}
-                      >
-                        {idx + 1}
-                      </span>
-
-                      {/* Crest */}
                       {team.logoUrl ? (
                         <div style={{
-                          width: 24, height: 24, borderRadius: 4, overflow: 'hidden', flexShrink: 0,
-                          padding: 1, background: '#070A0F', border: '1px solid rgba(255, 255, 255, 0.1)'
+                          width: 30, height: 30, borderRadius: 6, overflow: 'hidden', flexShrink: 0,
+                          padding: 2, background: '#070A0F', border: '1px solid rgba(255, 255, 255, 0.12)'
                         }}>
                           <img src={team.logoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                         </div>
                       ) : (
                         <div style={{
-                          width: 24, height: 24, borderRadius: 4,
+                          width: 30, height: 30, borderRadius: 6,
                           background: `${team.primaryColor || '#3B82F6'}25`,
                           display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          fontFamily: 'var(--font-broadcast)', fontSize: 11, fontWeight: 700,
+                          fontFamily: 'var(--font-broadcast)', fontSize: 12, fontWeight: 700,
                           color: team.primaryColor || '#fff',
                           border: `1px solid ${team.primaryColor || '#3B82F6'}40`,
                           flexShrink: 0
@@ -1359,88 +1450,113 @@ export const Auction = () => {
                         </div>
                       )}
 
-                      {/* Team & Manager Names */}
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{
-                          fontFamily: 'var(--font-display)', fontSize: 12.5, fontWeight: 800,
+                          fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 800,
                           color: isLeading ? '#FFFFFF' : '#F1F5F9',
                           letterSpacing: '0.02em', textTransform: 'uppercase',
-                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                          lineHeight: 1.2
                         }}>
                           {team.name}
                         </div>
-                        {team.managerName && (
-                          <div style={{
-                            fontFamily: 'var(--font-body)', fontSize: 10,
-                            color: isLeading ? 'rgba(254, 240, 138, 0.75)' : 'var(--text-muted)',
-                            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                            marginTop: -1
-                          }}>
-                            {team.managerName}
-                          </div>
-                        )}
+                        <div style={{
+                          fontFamily: 'var(--font-body)', fontSize: 10,
+                          color: isLeading ? 'rgba(254, 240, 138, 0.8)' : 'var(--text-muted)',
+                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                          marginTop: 1
+                        }}>
+                          {team.managerName || `${squadCount} players`}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Right: Remaining Budget & Percentage */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-                      {team.currentBalance < targetBid5 && !isLeading && stage === 'BIDDING' && (
-                        <span style={{
-                          fontFamily: 'var(--font-display)', fontSize: 8.5, fontWeight: 800,
-                          color: '#EF4444', background: 'rgba(239, 68, 68, 0.12)',
-                          border: '1px solid rgba(239, 68, 68, 0.25)',
-                          padding: '1px 5px', borderRadius: 3, textTransform: 'uppercase'
-                        }}>
-                          LOW
-                        </span>
-                      )}
+                    {/* Hotkey Badge */}
+                    <span
+                      title={`Keyboard Hotkey: Press ${idx + 1}`}
+                      style={{
+                        fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 800,
+                        color: isLeading ? '#FDE047' : 'var(--text-muted)',
+                        background: isLeading ? 'rgba(245, 158, 11, 0.22)' : 'rgba(255, 255, 255, 0.06)',
+                        border: isLeading ? '1px solid rgba(245, 158, 11, 0.45)' : '1px solid rgba(255, 255, 255, 0.1)',
+                        borderRadius: 5, minWidth: 20, height: 20,
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        flexShrink: 0
+                      }}
+                    >
+                      {idx + 1}
+                    </span>
+                  </div>
+
+                  {/* Card Middle: Budget, Squad Count, Progress Bar */}
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4, marginBottom: 4 }}>
                       <span style={{
-                        fontFamily: 'var(--font-display)', fontSize: 9.5, fontWeight: 700,
-                        color: budgetColor, background: `${budgetColor}15`,
-                        padding: '1px 4px', borderRadius: 3
-                      }}>
-                        {Math.round(pct)}%
-                      </span>
-                      <span style={{
-                        fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 800,
+                        fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 800,
                         color: isLeading ? '#FEF08A' : 'var(--spl-gold-light)',
-                        letterSpacing: '0.01em'
+                        letterSpacing: '0.01em', lineHeight: 1
                       }}>
                         {formatCurrency(team.currentBalance, tournament?.currency)}
                       </span>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        {team.currentBalance < targetBid5 && !isLeading && stage === 'BIDDING' && (
+                          <span style={{
+                            fontFamily: 'var(--font-display)', fontSize: 8.5, fontWeight: 800,
+                            color: '#EF4444', background: 'rgba(239, 68, 68, 0.14)',
+                            border: '1px solid rgba(239, 68, 68, 0.3)',
+                            padding: '1px 4px', borderRadius: 3, textTransform: 'uppercase'
+                          }}>
+                            LOW
+                          </span>
+                        )}
+                        <span style={{
+                          fontFamily: 'var(--font-display)', fontSize: 9.5, fontWeight: 700,
+                          color: 'var(--text-muted)', background: 'rgba(255,255,255,0.05)',
+                          padding: '1px 5px', borderRadius: 3
+                        }}>
+                          {squadCount} PLR
+                        </span>
+                        <span style={{
+                          fontFamily: 'var(--font-display)', fontSize: 9.5, fontWeight: 800,
+                          color: budgetColor, background: `${budgetColor}18`,
+                          padding: '1px 5px', borderRadius: 3
+                        }}>
+                          {Math.round(pct)}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{
+                      height: 3, borderRadius: 999,
+                      background: 'rgba(255, 255, 255, 0.07)',
+                      overflow: 'hidden'
+                    }}>
+                      <div style={{
+                        height: '100%', width: `${pct}%`,
+                        background: budgetGrad,
+                        borderRadius: 999,
+                        transition: 'width 0.3s ease'
+                      }} />
                     </div>
                   </div>
 
-                  {/* Budget Micro-bar */}
-                  <div style={{
-                    height: 2.5, borderRadius: 999,
-                    background: 'rgba(255, 255, 255, 0.06)',
-                    overflow: 'hidden', marginBottom: 6
-                  }}>
-                    <div style={{
-                      height: '100%', width: `${pct}%`,
-                      background: budgetGrad,
-                      borderRadius: 999,
-                      transition: 'width 0.3s ease'
-                    }} />
-                  </div>
-
-                  {/* Action Row: Leading Banner OR 3 Standard Buttons (+5, +10, Custom) */}
+                  {/* Card Footer: Leading Status OR Accessible Bid Action Buttons (+5, +10, Custom) */}
                   {isLeading ? (
                     <div style={{
-                      height: 26, borderRadius: 4,
-                      background: 'rgba(245, 158, 11, 0.14)',
-                      border: '1px solid rgba(245, 158, 11, 0.35)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                      fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 800,
+                      height: 30, borderRadius: 6,
+                      background: 'rgba(245, 158, 11, 0.18)',
+                      border: '1px solid rgba(245, 158, 11, 0.45)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
+                      fontFamily: 'var(--font-display)', fontSize: 10.5, fontWeight: 800,
                       color: '#FEF08A', letterSpacing: '0.04em'
                     }}>
-                      <Crown style={{ width: 12, height: 12, color: '#F59E0B' }} />
-                      <span>CURRENT LEADER</span>
-                      <span style={{ color: '#FFFFFF', opacity: 0.85 }}>({formatCurrency(auctionState?.currentBid, tournament?.currency)})</span>
+                      <Crown style={{ width: 12, height: 12, color: '#F59E0B', flexShrink: 0 }} />
+                      <span>LEADING</span>
+                      <span style={{ color: '#FFFFFF', opacity: 0.9 }}>({formatCurrency(auctionState?.currentBid, tournament?.currency)})</span>
                     </div>
                   ) : (
-                    <div style={{ display: 'flex', gap: 6 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.15fr', gap: 5 }}>
                       {/* Button 1: +5 */}
                       <button
                         type="button"
@@ -1451,13 +1567,13 @@ export const Auction = () => {
                           handleTeamBid(team.id, 5);
                         }}
                         style={{
-                          flex: 1, height: 26, borderRadius: 4,
-                          border: canBid5 ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid rgba(255, 255, 255, 0.05)',
-                          background: canBid5 ? '#1E293B' : 'rgba(255, 255, 255, 0.02)',
+                          height: 30, borderRadius: 6,
+                          border: canBid5 ? '1px solid rgba(59, 130, 246, 0.48)' : '1px solid rgba(255, 255, 255, 0.06)',
+                          background: canBid5 ? 'rgba(30, 58, 138, 0.35)' : 'rgba(255, 255, 255, 0.025)',
                           color: canBid5 ? '#93C5FD' : '#475569',
                           fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 800,
                           cursor: canBid5 ? 'pointer' : 'not-allowed',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
                           transition: 'all 0.12s ease'
                         }}
                         onMouseEnter={e => {
@@ -1469,9 +1585,9 @@ export const Auction = () => {
                         }}
                         onMouseLeave={e => {
                           if (canBid5) {
-                            e.currentTarget.style.background = '#1E293B';
+                            e.currentTarget.style.background = 'rgba(30, 58, 138, 0.35)';
                             e.currentTarget.style.color = '#93C5FD';
-                            e.currentTarget.style.borderColor = 'rgba(59, 130, 246, 0.4)';
+                            e.currentTarget.style.borderColor = 'rgba(59, 130, 246, 0.48)';
                           }
                         }}
                       >
@@ -1488,13 +1604,13 @@ export const Auction = () => {
                           handleTeamBid(team.id, 10);
                         }}
                         style={{
-                          flex: 1, height: 26, borderRadius: 4,
-                          border: canBid10 ? '1px solid rgba(245, 158, 11, 0.4)' : '1px solid rgba(255, 255, 255, 0.05)',
-                          background: canBid10 ? '#1E293B' : 'rgba(255, 255, 255, 0.02)',
+                          height: 30, borderRadius: 6,
+                          border: canBid10 ? '1px solid rgba(245, 158, 11, 0.48)' : '1px solid rgba(255, 255, 255, 0.06)',
+                          background: canBid10 ? 'rgba(146, 64, 14, 0.35)' : 'rgba(255, 255, 255, 0.025)',
                           color: canBid10 ? '#FCD34D' : '#475569',
                           fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 800,
                           cursor: canBid10 ? 'pointer' : 'not-allowed',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
                           transition: 'all 0.12s ease'
                         }}
                         onMouseEnter={e => {
@@ -1506,9 +1622,9 @@ export const Auction = () => {
                         }}
                         onMouseLeave={e => {
                           if (canBid10) {
-                            e.currentTarget.style.background = '#1E293B';
+                            e.currentTarget.style.background = 'rgba(146, 64, 14, 0.35)';
                             e.currentTarget.style.color = '#FCD34D';
-                            e.currentTarget.style.borderColor = 'rgba(245, 158, 11, 0.4)';
+                            e.currentTarget.style.borderColor = 'rgba(245, 158, 11, 0.48)';
                           }
                         }}
                       >
@@ -1525,11 +1641,11 @@ export const Auction = () => {
                           openCustomBid(team.id);
                         }}
                         style={{
-                          flex: 1, height: 26, borderRadius: 4,
-                          border: canCustomBid ? '1px solid rgba(147, 51, 234, 0.4)' : '1px solid rgba(255, 255, 255, 0.05)',
-                          background: canCustomBid ? '#1E293B' : 'rgba(255, 255, 255, 0.02)',
-                          color: canCustomBid ? '#C084FC' : '#475569',
-                          fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 800,
+                          height: 30, borderRadius: 6,
+                          border: canCustomBid ? '1px solid rgba(147, 51, 234, 0.48)' : '1px solid rgba(255, 255, 255, 0.06)',
+                          background: canCustomBid ? 'rgba(88, 28, 135, 0.35)' : 'rgba(255, 255, 255, 0.025)',
+                          color: canCustomBid ? '#D8B4FE' : '#475569',
+                          fontFamily: 'var(--font-display)', fontSize: 10.5, fontWeight: 800,
                           cursor: canCustomBid ? 'pointer' : 'not-allowed',
                           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3,
                           transition: 'all 0.12s ease'
@@ -1543,13 +1659,13 @@ export const Auction = () => {
                         }}
                         onMouseLeave={e => {
                           if (canCustomBid) {
-                            e.currentTarget.style.background = '#1E293B';
-                            e.currentTarget.style.color = '#C084FC';
-                            e.currentTarget.style.borderColor = 'rgba(147, 51, 234, 0.4)';
+                            e.currentTarget.style.background = 'rgba(88, 28, 135, 0.35)';
+                            e.currentTarget.style.color = '#D8B4FE';
+                            e.currentTarget.style.borderColor = 'rgba(147, 51, 234, 0.48)';
                           }
                         }}
                       >
-                        <Sliders style={{ width: 11, height: 11 }} />
+                        <Sliders style={{ width: 10, height: 10, flexShrink: 0 }} />
                         <span>Custom</span>
                       </button>
                     </div>
@@ -1559,7 +1675,7 @@ export const Auction = () => {
             })}
 
             {teams.length === 0 && (
-              <div style={{ padding: '36px 12px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: 12, color: 'var(--text-muted)' }}>
+              <div className="col-span-full" style={{ padding: '36px 12px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: 12, color: 'var(--text-muted)' }}>
                 NO CLUBS REGISTERED
               </div>
             )}

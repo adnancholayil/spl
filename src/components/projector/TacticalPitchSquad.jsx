@@ -111,53 +111,6 @@ export const getPlayerRating = (player) => {
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
- * MINIMALIST SHARP-EDGED BROADCAST OVERALL CARD
- * Clean, compact, sharp-edged typography with crisp hairline gold accent
- * ─────────────────────────────────────────────────────────────────────────────
- */
-const EAFCOvrBadge = ({ rating = 98 }) => {
-  return (
-    <div className="relative select-none flex items-center justify-center">
-      {/* Clean Compact Sharp-Edged Glassmorphic Card */}
-      <div
-        className="w-[64px] h-[72px] md:w-[68px] md:h-[76px] rounded-none relative overflow-hidden flex flex-col items-center justify-between p-2 bg-slate-950/90 border border-white/20 backdrop-blur-md shadow-2xl transition-all duration-200 hover:border-amber-400/60"
-      >
-        {/* Top Sharp Gold Line */}
-        <div className="absolute top-0 inset-x-0 h-[2.5px] bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500 z-10" />
-
-        {/* Minimal Clean Label: OVR */}
-        <div className="z-10 mt-0.5">
-          <span
-            className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-amber-400 leading-none pl-[0.1em]"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            OVR
-          </span>
-        </div>
-
-        {/* Bold Clean Rating Number */}
-        <div className="z-10 flex items-center justify-center my-auto">
-          <motion.span
-            key={rating}
-            initial={{ scale: 0.95, opacity: 0.8 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.2 }}
-            className="text-3xl md:text-[32px] font-black text-white leading-none tracking-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]"
-            style={{ fontFamily: 'var(--font-broadcast)' }}
-          >
-            {rating}
-          </motion.span>
-        </div>
-
-        {/* Bottom Minimal Hairline Pip */}
-        <div className="z-10 w-5 h-[1.5px] bg-amber-400/80 mb-0.5" />
-      </div>
-    </div>
-  );
-};
-
-/**
- * ─────────────────────────────────────────────────────────────────────────────
  * SLOTTED PLAYER CARD (NORMAL CARD SIZE + POSITION PILL)
  * ─────────────────────────────────────────────────────────────────────────────
  */
@@ -242,7 +195,7 @@ export const TacticalPitchSquad = ({
   );
 
   // Watertight slot assignment: STRICTLY ZERO DUPLICATES!
-  const { assignedSlots, targetSlotObj, benchPlayers, totalOvr, attRating, midRating, defRating } = useMemo(() => {
+  const { assignedSlots, targetSlotObj, benchPlayers } = useMemo(() => {
     const slots = currentFormation.slots;
     const assigned = {};
     const slottedIds = new Set();
@@ -445,13 +398,14 @@ export const TacticalPitchSquad = ({
         className="absolute inset-0 w-full h-full object-cover z-0 pointer-events-none"
       />
 
-      {/* ── 2. CLEAN TOP HEADER (LEFT: LOGO + NAME + FORMATION | RIGHT: OVR ONLY) ── */}
-      <motion.div
-        animate={{ opacity: isSoldView ? 0 : 1, y: isSoldView ? -15 : 0 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
-        className="absolute top-0 inset-x-0 z-30 px-8 py-4 flex items-center justify-between"
-        style={{ pointerEvents: isSoldView ? 'none' : 'auto' }}
-      >
+      {/* ── 2. CLEAN TOP HEADER (Hidden on SOLD page; fades in for SIGNING / SQUAD view) ── */}
+      {!isSoldView && (
+        <motion.div
+          initial={isSigningAnimation ? { opacity: 0, y: -15 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: isSigningAnimation ? 0.2 : 0, ease: 'easeOut' }}
+          className="absolute top-0 inset-x-0 z-30 px-8 py-4 flex items-center justify-between"
+        >
         {/* Left: Club Crest + Team Name + Formation (Balanced broadcast size) */}
         <div className="flex items-center gap-3.5 md:gap-4">
           <div className="w-[64px] h-[64px] md:w-[72px] md:h-[72px] flex items-center justify-center shrink-0">
@@ -479,25 +433,17 @@ export const TacticalPitchSquad = ({
 
         {/* Center: Open & clean */}
         <div className="hidden md:block" />
+        </motion.div>
+      )}
 
-        {/* Right: OVERALL RATING CARD */}
-        <div className="flex items-center">
-          <EAFCOvrBadge
-            rating={totalOvr}
-            att={attRating}
-            mid={midRating}
-            def={defRating}
-            teamColor={teamColor}
-          />
-        </div>
-      </motion.div>
-
-      {/* ── 3. FORMATION SLOTS ON FIELD ── */}
-      <motion.div
-        animate={{ opacity: isSoldView ? 0 : 1 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
-        className="absolute inset-0 z-10 pointer-events-none"
-      >
+      {/* ── 3. FORMATION SLOTS ON FIELD (Hidden on SOLD page) ── */}
+      {!isSoldView && (
+        <motion.div
+          initial={isSigningAnimation ? { opacity: 0 } : false}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.4, delay: isSigningAnimation ? 0.2 : 0, ease: 'easeOut' }}
+          className="absolute inset-0 z-10 pointer-events-none"
+        >
         {currentFormation.slots.map(slot => {
           const isTarget = isSigningAnimation && targetSlotObj?.id === slot.id;
           const playerInSlot = assignedSlots[slot.id];
@@ -528,7 +474,8 @@ export const TacticalPitchSquad = ({
             </div>
           );
         })}
-      </motion.div>
+        </motion.div>
+      )}
 
       {/* ── SOLD CELEBRATION OVERLAY (Smoothly dissolves when entering SIGNING) ── */}
       <AnimatePresence>
@@ -581,15 +528,15 @@ export const TacticalPitchSquad = ({
               </div>
             </motion.div>
 
-            {/* LEFT: FINAL TRANSFER FEE (Vertically centered at 50% alongside card) */}
+            {/* LEFT: FINAL TRANSFER FEE (Vertically aligned alongside card) */}
             <div
               style={{
                 position: 'absolute',
-                left: 'calc(50% - 370px)',
-                top: '50%',
+                left: 'calc(50% - 405px)',
+                top: '51%',
                 transform: 'translate(-50%, -50%)',
               }}
-              className="pointer-events-none z-30 select-none flex flex-col items-center justify-center max-w-[420px]"
+              className="pointer-events-none z-30 select-none flex flex-col items-center justify-center max-w-[460px]"
             >
               <motion.div
                 initial={{ x: -30, opacity: 0 }}
@@ -599,13 +546,13 @@ export const TacticalPitchSquad = ({
                 className="flex flex-col items-center text-center"
               >
                 <div
-                  className="text-xs md:text-sm font-black text-amber-400/90 uppercase tracking-[0.35em] mb-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+                  className="text-xs md:text-sm lg:text-base font-black text-amber-400/90 uppercase tracking-[0.35em] mb-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   Final Transfer Fee
                 </div>
                 <div
-                  className="text-6xl md:text-7xl lg:text-8xl xl:text-[92px] font-black text-white tracking-normal drop-shadow-[0_20px_50px_rgba(0,0,0,0.95)] leading-none whitespace-nowrap"
+                  className="text-6xl md:text-8xl lg:text-[108px] xl:text-[124px] font-black text-white tracking-normal drop-shadow-[0_20px_50px_rgba(0,0,0,0.95)] leading-none whitespace-nowrap"
                   style={{ fontFamily: 'var(--font-broadcast)' }}
                 >
                   {formatCurrency(finalPrice, tournament?.currency)}
@@ -613,12 +560,12 @@ export const TacticalPitchSquad = ({
               </motion.div>
             </div>
 
-            {/* RIGHT: CLUB CREST (Vertically centered at 50%, refined balanced size) */}
+            {/* RIGHT: CLUB CREST (Vertically aligned alongside card) */}
             <div
               style={{
                 position: 'absolute',
-                left: 'calc(50% + 350px)',
-                top: '50%',
+                left: 'calc(50% + 390px)',
+                top: '51%',
                 transform: 'translate(-50%, -50%)',
               }}
               className="pointer-events-none z-30 select-none flex items-center justify-center"
@@ -634,11 +581,11 @@ export const TacticalPitchSquad = ({
                   <img
                     src={team.logoUrl}
                     alt={team.name}
-                    className="w-28 h-28 md:w-32 md:h-32 lg:w-36 lg:h-36 xl:w-40 xl:h-40 object-contain drop-shadow-[0_20px_45px_rgba(0,0,0,0.9)]"
+                    className="w-36 h-36 md:w-44 md:h-44 lg:w-52 lg:h-52 xl:w-60 xl:h-60 object-contain drop-shadow-[0_20px_45px_rgba(0,0,0,0.9)]"
                   />
                 ) : (
                   <Shield
-                    className="w-28 h-28 md:w-32 md:h-32 lg:w-36 lg:h-36 xl:w-40 xl:h-40 drop-shadow-[0_20px_45px_rgba(0,0,0,0.9)]"
+                    className="w-36 h-36 md:w-44 md:h-44 lg:w-52 lg:h-52 xl:w-60 xl:h-60 drop-shadow-[0_20px_45px_rgba(0,0,0,0.9)]"
                     style={{ color: teamColor }}
                   />
                 )}
@@ -655,7 +602,7 @@ export const TacticalPitchSquad = ({
             key="smooth-signing-card"
             initial={{
               left: '50%',
-              top: '50%',
+              top: '51%',
               x: '-50%',
               y: '-50%',
               scale: 1,
@@ -673,7 +620,7 @@ export const TacticalPitchSquad = ({
                 }
                 : {
                   left: '50%',
-                  top: '50%',
+                  top: '51%',
                   x: '-50%',
                   y: '-50%',
                   scale: 1, // Grand showcase size matching the old SOLD and SIGNING card size (size="xl")
@@ -751,13 +698,14 @@ export const TacticalPitchSquad = ({
         )}
       </AnimatePresence>
 
-      {/* ── 5. RIGHT SIDEBAR: SUBSTITUTES / BENCH CARDS (TOP TO BOTTOM) ── */}
-      {benchPlayers.length > 0 && (
+      {/* ── 5. RIGHT SIDEBAR: SUBSTITUTES / BENCH CARDS (Hidden on SOLD page) ── */}
+      {!isSoldView && benchPlayers.length > 0 && (
         <motion.div
-          animate={{ opacity: isSoldView ? 0 : 1, x: isSoldView ? 30 : 0 }}
-          transition={{ duration: 0.4, ease: 'easeOut' }}
-          className="absolute top-[112px] right-6 z-30 flex flex-col items-center gap-3.5 max-h-[calc(100vh-130px)] overflow-y-auto pointer-events-auto py-1"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', pointerEvents: isSoldView ? 'none' : 'auto' }}
+          initial={isSigningAnimation ? { opacity: 0, x: 30 } : false}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.4, delay: isSigningAnimation ? 0.25 : 0, ease: 'easeOut' }}
+          className="absolute top-4 right-8 z-30 flex flex-col items-center gap-3 max-h-[calc(100vh-36px)] overflow-y-auto pointer-events-auto py-1"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {/* Section Header Pill */}
           <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/85 border border-white/20 backdrop-blur-md shadow-xl select-none">
@@ -800,13 +748,13 @@ export const TacticalPitchSquad = ({
         </motion.div>
       )}
 
-      {/* ── 6. LEFT BOTTOM: MINIMAL & CLEAN SHARP-EDGED MANAGER CARD ── */}
-      {hasManagerPhoto && (
+      {/* ── 6. LEFT BOTTOM: MINIMAL & CLEAN SHARP-EDGED MANAGER CARD (Only visible in SIGNING / SQUAD view, never on SOLD page) ── */}
+      {!isSoldView && hasManagerPhoto && (
         <motion.div
-          animate={{ opacity: isSoldView ? 0 : 1, y: isSoldView ? 20 : 0 }}
-          transition={{ duration: 0.4, ease: 'easeOut' }}
+          initial={isSigningAnimation ? { opacity: 0, y: 20 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: isSigningAnimation ? 0.25 : 0, ease: 'easeOut' }}
           className="absolute bottom-6 left-8 z-30 select-none pointer-events-auto"
-          style={{ pointerEvents: isSoldView ? 'none' : 'auto' }}
         >
           <div
             className="w-[170px] h-[252px] md:w-[185px] md:h-[272px] rounded-none relative overflow-hidden flex flex-col justify-between bg-slate-950/90 border border-white/20 backdrop-blur-md shadow-2xl transition-all duration-300 hover:border-amber-400/60"

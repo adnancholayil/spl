@@ -343,58 +343,58 @@ export const ProjectorControl = () => {
   const sponsorsList = Array.isArray(settings.sponsors) ? settings.sponsors : [];
 
   return (
-    <div className="p-3 sm:p-5 max-w-[1600px] mx-auto text-white text-[13px] min-h-full overflow-y-auto pb-28 sm:pb-12">
+    <div className="w-full p-3 sm:p-6 md:p-8 text-white text-[13px] min-h-full overflow-y-auto pb-28 sm:pb-12">
 
-      {/* ── COMPACT HEADER ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-3 pb-2.5 border-b border-[var(--border-subtle)]">
+      {/* ── HEADER ── */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-[var(--border-subtle)]">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <h1 style={{ fontFamily: 'var(--font-broadcast)', fontSize: 24, color: '#fff', lineHeight: 1, textTransform: 'uppercase', margin: 0 }}>
+          <h1 style={{ fontFamily: 'var(--font-broadcast)', fontSize: 28, color: '#fff', lineHeight: 1, textTransform: 'uppercase', margin: 0 }}>
             Projector Screen Manager
           </h1>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 700, color: 'var(--spl-orange)', letterSpacing: '0.15em', textTransform: 'uppercase', background: 'rgba(249,115,22,0.12)', border: '1px solid rgba(249,115,22,0.25)', padding: '2px 8px', borderRadius: 4 }}>
+          <span style={{ fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 700, color: 'var(--spl-orange)', letterSpacing: '0.15em', textTransform: 'uppercase', background: 'rgba(249,115,22,0.12)', border: '1px solid rgba(249,115,22,0.25)', padding: '3px 10px', borderRadius: 4 }}>
             BROADCAST ENGINE
           </span>
           {flashSaved && (
-            <span style={{ fontSize: 10, fontWeight: 800, color: '#22C55E', background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.3)', padding: '2px 8px', borderRadius: 4, textTransform: 'uppercase' }}>
+            <span style={{ fontSize: 10, fontWeight: 800, color: '#22C55E', background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.3)', padding: '3px 10px', borderRadius: 4, textTransform: 'uppercase' }}>
               ✓ Synced
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
             onClick={handleResetDefaults}
             className="btn-ghost"
-            style={{ padding: '6px 12px', fontSize: 11, gap: 5, height: 32 }}
+            style={{ padding: '7px 14px', fontSize: 12, gap: 6, height: 36 }}
           >
-            <RotateCcw size={13} />
+            <RotateCcw size={14} />
             Reset Defaults
           </button>
 
           <button
             onClick={openProjectorWindow}
             className="btn-primary"
-            style={{ padding: '6px 16px', fontSize: 12, gap: 6, background: 'var(--spl-orange)', height: 32 }}
+            style={{ padding: '7px 18px', fontSize: 12, gap: 6, background: 'var(--spl-orange)', height: 36 }}
           >
-            <Tv size={14} />
+            <Tv size={15} />
             Launch Projector
           </button>
         </div>
       </div>
 
-      {/* ── 2-COLUMN BALANCED COMPACT GRID ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3.5 items-start">
+      {/* ── 2-COLUMN FULL-WIDTH GRID ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-4 xl:gap-5 items-start">
 
         {/* ════════ LEFT COLUMN: BROADCAST MODE, HOME MEDIA, SPONSORS ════════ */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
           {/* 1. PROJECTOR DISPLAY MODE (COMPACT TILES) */}
-          <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 12 }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, color: 'var(--spl-blue-light)', letterSpacing: '0.12em', marginBottom: 8, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <LayoutGrid size={13} /> 1. Projector Display Mode
+          <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: 16 }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, color: 'var(--spl-blue-light)', letterSpacing: '0.12em', marginBottom: 10, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <LayoutGrid size={14} /> 1. Projector Display Mode
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {[
                 { id: 'AUTO', label: '🔴 Live Auction' },
                 { id: 'CLUBS_OVERVIEW', label: '📊 Club Standings' },
@@ -413,7 +413,7 @@ export const ProjectorControl = () => {
                     className={m.spanFull ? 'col-span-2 sm:col-span-3' : ''}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                      padding: '7px 8px', borderRadius: 6, textAlign: 'center',
+                      padding: '10px 12px', borderRadius: 7, textAlign: 'center',
                       border: isActive
                         ? `1px solid ${isSaver ? '#F59E0B' : 'var(--spl-blue)'}`
                         : '1px solid var(--border-subtle)',
@@ -422,7 +422,7 @@ export const ProjectorControl = () => {
                         : 'var(--spl-elevated)',
                       color: isActive ? '#fff' : 'var(--text-secondary)',
                       cursor: 'pointer', transition: 'all 0.15s ease',
-                      fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: isActive ? 800 : 600,
+                      fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: isActive ? 800 : 600,
                       boxShadow: isActive
                         ? `0 0 10px ${isSaver ? 'rgba(245,158,11,0.28)' : 'rgba(26,86,219,0.3)'}`
                         : 'none'
@@ -574,10 +574,10 @@ export const ProjectorControl = () => {
           </div>
 
           {/* 2. HOME SCREEN MEDIA (IMAGE / VIDEO) */}
-          <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, color: 'var(--spl-orange)', letterSpacing: '0.12em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Video size={13} /> 2. Home Screen Media (Full Screen Image / Video)
+          <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, color: 'var(--spl-orange)', letterSpacing: '0.12em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Video size={14} /> 2. Home Screen Media (Full Screen Image / Video)
               </div>
               {(settings.homeMediaCustom || settings.homeMediaUrl) && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -709,11 +709,11 @@ export const ProjectorControl = () => {
             </div>
           </div>
 
-          {/* 3. SPONSORS & PARTNERS CARDS (NEW FEATURE) */}
-          <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, color: 'var(--spl-gold-light)', letterSpacing: '0.12em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Award size={13} /> 3. Sponsors & Partner Cards ({sponsorsList.length})
+          {/* 3. SPONSORS & PARTNERS CARDS */}
+          <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, color: 'var(--spl-gold-light)', letterSpacing: '0.12em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Award size={14} /> 3. Sponsors & Partner Cards ({sponsorsList.length})
               </div>
 
               {/* SPONSORS ON / OFF TOGGLE BUTTON */}
@@ -804,7 +804,7 @@ export const ProjectorControl = () => {
                     key={sp.id}
                     style={{
                       position: 'relative',
-                      width: 72,
+                      width: 96,
                       aspectRatio: '85.6 / 53.98',
                       borderRadius: 6,
                       overflow: 'hidden',
@@ -844,32 +844,32 @@ export const ProjectorControl = () => {
         </div>
 
         {/* ════════ RIGHT COLUMN: LIVE PREVIEW & SECONDARY CONTROLS ════════ */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-          {/* LIVE IFRAME PROJECTOR PREVIEW (COMPACT 16:9) */}
-          <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, color: 'var(--spl-orange)', letterSpacing: '0.15em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Monitor size={13} /> LIVE PROJECTOR SCREEN PREVIEW
+          {/* LIVE IFRAME PROJECTOR PREVIEW (16:9) */}
+          <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, color: 'var(--spl-orange)', letterSpacing: '0.15em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Monitor size={14} /> LIVE PROJECTOR SCREEN PREVIEW
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 700, color: '#22C55E' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, color: '#22C55E' }}>
                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
                 MODE: {settings.mode}
               </div>
             </div>
 
             <div style={{ width: '100%', aspectRatio: '16/9', background: '#020617', border: '1.5px solid var(--spl-blue)', borderRadius: 8, position: 'relative', overflow: 'hidden', boxShadow: '0 8px 30px rgba(0,0,0,0.8)' }}>
-              <iframe src="/projector" title="Live Projector Preview" style={{ width: '400%', height: '400%', position: 'absolute', top: 0, left: 0, border: 'none', transform: 'scale(0.25)', transformOrigin: 'top left', pointerEvents: 'auto' }} />
+              <iframe src="/projector" title="Live Projector Preview" style={{ width: '250%', height: '250%', position: 'absolute', top: 0, left: 0, border: 'none', transform: 'scale(0.4)', transformOrigin: 'top left', pointerEvents: 'auto' }} />
             </div>
           </div>
 
-          {/* 4. DISPLAY TOGGLES (COMPACT 3-COLUMN CHIP GRID) */}
-          <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 12 }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, color: 'var(--spl-blue-light)', letterSpacing: '0.12em', marginBottom: 8, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Sliders size={13} /> 4. Display Toggles (Show / Hide)
+          {/* 4. DISPLAY TOGGLES (4x2 SYMMETRIC CHIP GRID) */}
+          <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: 16 }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 12, fontWeight: 700, color: 'var(--spl-blue-light)', letterSpacing: '0.12em', marginBottom: 10, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Sliders size={14} /> 4. Display Toggles (Show / Hide)
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
                 { key: 'showManagerBalance', label: 'Budgets', icon: DollarSign },
                 { key: 'showLiveTicker', label: 'Live Ticker', icon: Radio },
@@ -888,43 +888,43 @@ export const ProjectorControl = () => {
                     onClick={() => updateSettings({ [item.key]: !isEnabled })}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                      padding: '6px 8px', borderRadius: 5,
+                      padding: '8px 10px', borderRadius: 6,
                       border: isEnabled ? '1px solid rgba(34,197,94,0.4)' : '1px solid var(--border-subtle)',
                       background: isEnabled ? 'rgba(34,197,94,0.08)' : 'var(--spl-elevated)',
                       cursor: 'pointer', transition: 'all 0.15s ease'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <Icon size={12} color={isEnabled ? '#22C55E' : 'var(--text-muted)'} />
-                      <span style={{ fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 700, color: isEnabled ? '#fff' : 'var(--text-muted)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                      <Icon size={13} color={isEnabled ? '#22C55E' : 'var(--text-muted)'} className="shrink-0" />
+                      <span style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, color: isEnabled ? '#fff' : 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {item.label}
                       </span>
                     </div>
-                    {isEnabled ? <Eye size={12} color="#22C55E" /> : <EyeOff size={12} color="var(--text-muted)" />}
+                    {isEnabled ? <Eye size={13} color="#22C55E" className="shrink-0" /> : <EyeOff size={13} color="var(--text-muted)" className="shrink-0" />}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* 5. BROADCAST TICKER & STADIUM THEME (COMBINED COMPACT ROW) */}
-          <div className="grid grid-cols-1 sm:grid-cols-[1.2fr_1fr] gap-2.5">
+          {/* 5. BROADCAST TICKER & STADIUM THEME */}
+          <div className="grid grid-cols-1 sm:grid-cols-[1.35fr_1fr] gap-4 items-stretch">
 
             {/* LIVE BROADCAST TICKER */}
-            <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 700, color: 'var(--spl-blue-light)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <MessageSquare size={11} /> 5. Broadcast Ticker
+            <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: 14, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, color: 'var(--spl-blue-light)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <MessageSquare size={13} /> 5. Broadcast Ticker
                 </div>
                 <button
                   type="button"
                   onClick={() => updateSettings({ showLiveTicker: !settings.showLiveTicker })}
                   style={{
-                    padding: '2px 8px', borderRadius: 12,
+                    padding: '3px 10px', borderRadius: 12,
                     background: settings.showLiveTicker ? 'rgba(34,197,94,0.18)' : 'rgba(239,68,68,0.18)',
                     border: settings.showLiveTicker ? '1px solid #22C55E' : '1px solid #EF4444',
                     color: settings.showLiveTicker ? '#22C55E' : '#EF4444',
-                    fontSize: 9, fontWeight: 800, cursor: 'pointer'
+                    fontSize: 10, fontWeight: 800, cursor: 'pointer'
                   }}
                 >
                   {settings.showLiveTicker ? 'ON' : 'OFF'}
@@ -938,14 +938,14 @@ export const ProjectorControl = () => {
                 placeholder="Ticker message..."
                 disabled={!settings.showLiveTicker}
                 style={{
-                  width: '100%', padding: '5px 8px', fontSize: 11, borderRadius: 5,
+                  width: '100%', padding: '7px 10px', fontSize: 12, borderRadius: 6,
                   background: 'var(--spl-elevated)', border: '1px solid var(--border-subtle)',
-                  color: '#fff', marginBottom: 6, outline: 'none',
+                  color: '#fff', marginBottom: 8, outline: 'none',
                   opacity: settings.showLiveTicker ? 1 : 0.4
                 }}
               />
 
-              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {[
                   'TOTAL SPORTS 2026 • LIVE AUCTION',
                   'MATCH DAY DRAFT • SQUADS READY',
@@ -956,9 +956,9 @@ export const ProjectorControl = () => {
                     disabled={!settings.showLiveTicker}
                     onClick={() => updateSettings({ customTickerText: preset })}
                     style={{
-                      padding: '2px 6px', borderRadius: 4, fontSize: 9, fontWeight: 700,
-                      background: 'rgba(255,255,255,0.05)', border: '1px solid var(--border-subtle)',
-                      color: 'var(--text-muted)', cursor: settings.showLiveTicker ? 'pointer' : 'not-allowed'
+                      padding: '4px 10px', borderRadius: 5, fontSize: 10, fontWeight: 700,
+                      background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-secondary)', cursor: settings.showLiveTicker ? 'pointer' : 'not-allowed'
                     }}
                   >
                     Preset {idx + 1}
@@ -968,11 +968,11 @@ export const ProjectorControl = () => {
             </div>
 
             {/* STADIUM THEME PRESET */}
-            <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 10 }}>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 700, color: 'var(--spl-blue-light)', marginBottom: 6, textTransform: 'uppercase' }}>
+            <div style={{ background: 'var(--spl-panel)', border: '1px solid var(--border-subtle)', borderRadius: 10, padding: 14, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, color: 'var(--spl-blue-light)', letterSpacing: '0.08em', marginBottom: 8, textTransform: 'uppercase' }}>
                 6. Stadium Theme
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 5 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8, flex: 1 }}>
                 {[
                   { id: 'DEFAULT', name: 'Stadium', bg: 'linear-gradient(135deg, #0A0D18, #1A56DB)' },
                   { id: 'GOLD',    name: 'Champions', bg: 'linear-gradient(135deg, #060811, #D97706)' },
@@ -983,12 +983,13 @@ export const ProjectorControl = () => {
                     key={t.id}
                     onClick={() => updateSettings({ screenTheme: t.id })}
                     style={{
-                      padding: '7px 4px', borderRadius: 5,
+                      padding: '10px 6px', borderRadius: 6,
                       border: settings.screenTheme === t.id ? '2px solid #fff' : '1px solid var(--border-subtle)',
-                      background: t.bg, cursor: 'pointer', textAlign: 'center', transition: 'all 0.15s ease'
+                      background: t.bg, cursor: 'pointer', textAlign: 'center', transition: 'all 0.15s ease',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center'
                     }}
                   >
-                    <span style={{ fontFamily: 'var(--font-display)', fontSize: 9, fontWeight: 800, color: '#fff', textTransform: 'uppercase' }}>
+                    <span style={{ fontFamily: 'var(--font-display)', fontSize: 10, fontWeight: 800, color: '#fff', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                       {t.name}
                     </span>
                   </button>

@@ -91,7 +91,7 @@ export const Teams = () => {
   const hasUnsyncedBudgets = teams.some(t => t.startingBudget !== defaultTournBudget);
 
   return (
-    <div className="p-3 sm:p-6 md:p-8 max-w-[1600px] mx-auto min-h-full overflow-y-auto pb-28 sm:pb-12">
+    <div className="w-full p-3 sm:p-6 md:p-8 min-h-full overflow-y-auto pb-28 sm:pb-12">
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7 pb-5 border-b border-[var(--border-subtle)]">
@@ -239,39 +239,59 @@ export const Teams = () => {
       </div>
 
       {/* ── SQUAD MODAL ── */}
-      {selectedSquad && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 }}>
-          <div style={{ background: 'var(--spl-panel)', border: `1px solid ${selectedSquad.primaryColor}30`, borderRadius: 10, padding: '20px 24px', maxWidth: 840, width: '100%', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: `0 0 60px ${selectedSquad.primaryColor}10` }}>
-            {/* Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, paddingBottom: 12, borderBottom: `1px solid ${selectedSquad.primaryColor}20` }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ width: 4, height: 36, borderRadius: 2, background: selectedSquad.primaryColor }} />
-                <div>
-                  <h3 style={{ fontFamily: 'var(--font-broadcast)', fontSize: 24, color: '#fff', textTransform: 'uppercase', letterSpacing: '0.02em' }}>{selectedSquad.name}</h3>
-                  <div style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>Manager: {selectedSquad.managerName}</div>
+      {selectedSquad && (() => {
+        const squadPlayers = players.filter(p => p.teamId === selectedSquad.id);
+        return (
+          <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+            <div style={{ background: 'var(--spl-panel)', border: `1px solid ${selectedSquad.primaryColor}35`, borderRadius: 12, padding: '20px 24px', maxWidth: 1120, width: '100%', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: `0 0 60px ${selectedSquad.primaryColor}15` }}>
+              {/* Header */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, paddingBottom: 12, borderBottom: `1px solid ${selectedSquad.primaryColor}25`, flexShrink: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 4, height: 38, borderRadius: 2, background: selectedSquad.primaryColor }} />
+                  {selectedSquad.logoUrl && (
+                    <img
+                      src={selectedSquad.logoUrl}
+                      alt={selectedSquad.name}
+                      style={{ width: 38, height: 38, objectFit: 'contain', borderRadius: 6 }}
+                    />
+                  )}
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      <h3 style={{ fontFamily: 'var(--font-broadcast)', fontSize: 26, color: '#fff', textTransform: 'uppercase', letterSpacing: '0.02em', lineHeight: 1 }}>{selectedSquad.name}</h3>
+                      <span style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 800, color: 'var(--spl-blue-light)', background: 'rgba(59,130,246,0.14)', border: '1px solid rgba(59,130,246,0.3)', padding: '2px 8px', borderRadius: 999 }}>
+                        {squadPlayers.length} {squadPlayers.length === 1 ? 'PLAYER' : 'PLAYERS'}
+                      </span>
+                    </div>
+                    <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>Manager: {selectedSquad.managerName}</div>
+                  </div>
                 </div>
+                <button onClick={() => setSelectedSquad(null)} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, cursor: 'pointer', color: 'var(--text-secondary)', padding: 6 }}>
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <button onClick={() => setSelectedSquad(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4 }}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
-            <div style={{ flex: 1, overflowY: 'auto' }}>
-              {players.filter(p => p.teamId === selectedSquad.id).length > 0 ? (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 180px), 1fr))', gap: 14, justifyItems: 'center' }}>
-                  {players.filter(p => p.teamId === selectedSquad.id).map(p => (
-                    <EFootballCard key={p.id} player={p} size="md" />
-                  ))}
-                </div>
-              ) : (
-                <div style={{ padding: '48px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: 12, color: 'var(--text-muted)', letterSpacing: '0.15em' }}>
-                  NO PLAYERS ACQUIRED YET
-                </div>
-              )}
+              <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', padding: '6px 4px 12px' }}>
+                {squadPlayers.length > 0 ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 236px), 1fr))', gap: 20, justifyItems: 'center', alignItems: 'start' }}>
+                    {squadPlayers.map(p => (
+                      <div key={p.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                        <EFootballCard
+                          player={{ ...p, clubLogo: selectedSquad.logoUrl || p.clubLogo }}
+                          size={0.72}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ padding: '48px', textAlign: 'center', fontFamily: 'var(--font-display)', fontSize: 12, color: 'var(--text-muted)', letterSpacing: '0.15em' }}>
+                    NO PLAYERS ACQUIRED YET
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ── ADD / EDIT MODAL ── */}
       {showModal && (
